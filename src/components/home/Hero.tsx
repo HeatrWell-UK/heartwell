@@ -38,8 +38,8 @@ export function Hero({ ranges, windowLabel, welcome, event }: { ranges: RangeSum
           <span className="text-gold-lit block">Choose it today.</span> <span className="text-gold-lit block">Pay when it&rsquo;s home.</span>
         </h1>
         <p className="max-w-[34ch] text-[15px] leading-snug text-on-wine sm:max-w-none sm:text-[17px] lg:text-[18px]">
-          Free delivery to most of mainland Britain, usually in {PROMISES.delivery.timingShort}. You pay the full price to the driver, in cash or by bank
-          transfer: no deposit, no finance.
+          {/* Run 6 recovery: what we sell and why we're different; delivery and paying are in the facts below. */}
+          Sofas made to order in the UK, and ready-made recliners, delivered free to most of mainland Britain and paid for when they&rsquo;re in your room.
         </p>
         <SeasonHeroPrice settings={event} />
       </div>

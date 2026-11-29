@@ -6,7 +6,7 @@
 
 import Link from 'next/link'
 import { useEvent } from '@/components/offer/EventOffer'
-import { windowLeftText, type EventSettings } from '@/lib/offers/event'
+import type { EventSettings } from '@/lib/offers/event'
 
 export function SeasonHeroPrice({ settings }: { settings: EventSettings }) {
   const state = useEvent(settings)
@@ -18,9 +18,8 @@ export function SeasonHeroPrice({ settings }: { settings: EventSettings }) {
     >
       <strong className="font-semibold text-gold-light">{state.copy.title}:</strong>
       <span>{state.words}</span>
-      <span className="text-on-wine-muted tabular-nums">
-        {state.window.kind === 'live' ? `· ${windowLeftText(state.window.ends)} left` : state.window.kind === 'ended' ? '· renews on your next visit' : '· for 14 days from your first visit'}
-      </span>
+      {/* Run 6: the event's real end, not a personal countdown that reads like a deadline (the window is in the facts below). */}
+      <span className="text-on-wine-muted">until {state.lastDay}</span>
     </Link>
   )
 }
