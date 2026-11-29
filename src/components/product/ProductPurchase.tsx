@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Badge } from '@/components/ui/Badge'
 import { Price } from '@/components/ui/Price'
+import { PayAmount, SeasonPrice } from '@/components/ui/SeasonPrice'
 import { buttonClasses } from '@/components/ui/Button'
 import { WhatsAppGlyph } from '@/components/ui/WhatsAppGlyph'
 import { WhatsAppButton } from '@/components/ui/WhatsAppButton'
@@ -46,6 +47,7 @@ export type PurchaseProduct = Pick<
   | 'id'
   | 'slug'
   | 'title'
+  | 'referenceOk'
   | 'typeName'
   | 'basePrice'
   | 'wasPrice'
@@ -208,6 +210,15 @@ export function ProductPurchase({
   const pageUrl = `${SITE_URL}${productHref(p.slug, variant?.sku, fabric?.fabric.code)}`
   const waMessage = `Hi Heartwell, I have a question about the ${p.title} (${option}): ${pageUrl}`
 
+  const availabilityLine = [
+    sizes.length > 1 ? `Available in ${sizes.length} sizes` : 'Available',
+    p.madeToOrder && fabricCount > 0 ? `${fabricCount} fabrics` : null,
+    p.variants.length > 1 ? `${p.variants.length} colours` : p.variants[0]?.colourName ? `${p.variants[0].colourName} as shown` : null,
+  ]
+    .filter(Boolean)
+    .join(', ')
+    .replace(/, ([^,]*)$/, ' and $1')
+
   return (
     <>
       <div className="mx-auto max-w-[1200px] lg:grid lg:grid-cols-[minmax(0,1.12fr)_minmax(0,1fr)] lg:gap-12 lg:px-6 lg:pt-4">
@@ -216,7 +227,7 @@ export function ProductPurchase({
           On phones it's kept tight (audit A1), so the name and price are on the first screen under it, and the
           "Pay on delivery" coin stands on the photo's floor.
         */}
-        <div className="lg:sticky lg:top-6 lg:self-start">
+        <div className="lg:sticky lg:top-[calc(var(--hw-bar-h,0px)+16px)] lg:self-start">
           <div className="hw-velvet hw-gold-edge overflow-hidden px-4 pb-5 lg:rounded-[var(--radius-panel)] lg:border-b-0 lg:px-8 lg:pb-9">
             {crumbs}
             <div className={crumbs ? 'pt-0.5 lg:pt-1' : 'pt-4 lg:pt-5'}>
@@ -260,10 +271,10 @@ export function ProductPurchase({
                 <span className={cn('leading-none', heading.name.length > 12 ? 'text-[32px] lg:text-[44px]' : 'text-[40px] lg:text-[52px]')}>{heading.name}</span>
                 {heading.detail && <span className="font-sans text-[17px] leading-snug tracking-normal text-slate">{heading.detail}</span>}
               </h1>
-              <p className="flex shrink-0 flex-col items-end gap-1.5 pt-0.5 text-right">
-                {deal && <span className="sr-only">Now </span>}
-                <Price amount={price} className="text-[34px] leading-none lg:text-[40px]" />
-                {deal && (
+              {deal ? (
+                <p className="flex shrink-0 flex-col items-end gap-1.5 pt-0.5 text-right">
+                  <span className="sr-only">Now </span>
+                  <Price amount={price} className="text-[34px] leading-none lg:text-[40px]" />
                   <span className="flex items-center gap-2">
                     <s className="font-display text-[19px] leading-none text-slate decoration-[1.5px]">
                       <span className="sr-only">, was </span>
@@ -271,48 +282,22 @@ export function ProductPurchase({
                     </s>
                     <span className="rounded-full bg-gold-pale px-2.5 py-1 text-[13px] font-semibold leading-none text-wine">{dealLabel(deal, formatPrice)}</span>
                   </span>
-                )}
-              </p>
+                </p>
+              ) : (
+                <SeasonPrice
+                  list={price}
+                  referenceOk={p.referenceOk}
+                  excluded={p.offerTier === 'EXCLUDED'}
+                  size="lg"
+                  stack
+                  className="max-w-[48%] shrink-0 justify-end pt-0.5 text-right [&>span:first-child]:justify-end"
+                />
+              )}
             </div>
+            {/* Run 6 (after Loaf): what this piece comes in, in one line. */}
+            <p className="-mt-1 text-[15px] leading-snug text-slate">{availabilityLine}</p>
             {showEvent && event && <EventPanel state={event} amount={offerOff} noun={noun} />}
             {showWelcome && <WelcomePanel state={welcome} amount={welcomeAmount} hours={offers.welcome.hours} noun={noun} />}
-            {/*
-              How it's paid: the full price, to the driver, in one payment. (A "To pay today £0" row stood above this until
-              15 November 2026; the owner found customers read it as the first step of a payment plan.)
-            */}
-            <dl className="flex flex-col rounded-[14px] border border-line px-3.5 text-[15px]">
-              {/* One term with two descriptions (the amount and how it's paid), so the list stays valid for screen readers. */}
-              <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 py-2.5">
-                <dt className="font-semibold">Pay on delivery, in full</dt>
-                <dd className="font-display text-[20px] leading-none">{formatPrice(price - offerOff)}</dd>
-                <dd className="basis-full text-[13px] leading-snug text-slate">
-                  One payment to the driver, in cash or by bank transfer, once it&rsquo;s in your room
-                  {offerOff > 0 ? `, with ${offer.kind === 'event' && event ? `the ${event.copy.title}'s ${formatPrice(offerOff)}` : `your ${formatPrice(offerOff)} ${offer.kind === 'welcome' ? 'welcome offer' : 'offer'}`} taken off` : ''}. No deposit, no card, no
-                  finance.
-                </dd>
-              </div>
-            </dl>
-            {variant && <PostcodeCheck delivery={delivery} itemPrice={price - offerOff} />}
-            {variant && (
-              <ChristmasDeliveryNote state={event} facts={offers.christmas} madeToOrder={p.madeToOrder}>
-                <WhatsAppButton
-                  message={`Hello Heartwell, can the ${p.title} be delivered before Christmas to my postcode?`}
-                  context="christmas-delivery"
-                  productId={p.id}
-                  variantId={variant.id}
-                  productName={p.title}
-                >
-                  Check Christmas delivery on WhatsApp
-                </WhatsAppButton>
-              </ChristmasDeliveryNote>
-            )}
-            {variant && <div className="flex flex-wrap gap-x-4 gap-y-1 text-[15px] font-semibold">
-              {p.madeToOrder && fabricCount > 0 && <Link href="/fabric-samples">Order fabric samples</Link>}
-              <WhatsAppButton message={waMessage} context="product-summary" productId={p.id} variantId={variant.id} productName={p.title}>
-                Ask about this {noun}
-              </WhatsAppButton>
-            </div>}
-            {!showWelcome && event === null && <OfferStrip amount={Math.min(adAmount, price)} noun={noun} code={offers.code} />}
           </div>
 
           {(p.madeToOrder || p.madeInUk) && (
@@ -320,6 +305,56 @@ export function ProductPurchase({
               {p.madeToOrder && <Badge>Made to order</Badge>}
               {p.madeInUk && <Badge>Made in the UK</Badge>}
             </div>
+          )}
+
+          {sizes.length > 0 && (
+            <nav aria-label={p.range?.axis1Name ?? 'Size'} className="flex flex-col gap-3 pt-5">
+              <span className="text-[15px] font-semibold">{p.range?.axis1Name ?? 'Size'}</span>
+              <ul className="grid grid-cols-2 gap-2">
+                {sizes.map((s) => {
+                  const drawing = plans[s.slug]
+                  return (
+                    <li key={s.label}>
+                      <Link
+                        href={s.href}
+                        aria-current={s.current ? 'page' : undefined}
+                        className={cn(
+                          'flex h-full min-h-[64px] items-center gap-3 rounded-2xl px-3 py-2 text-ink no-underline',
+                          s.current ? 'border-2 border-velvet bg-gold-tint' : 'border border-line bg-white hover:border-velvet',
+                        )}
+                      >
+                        {frame && (
+                          <span className="flex w-12 shrink-0 items-end self-stretch py-1">
+                            {drawing?.plan && <ScalePlan layout={drawing.plan} frame={frame} seats={drawing.seats} />}
+                          </span>
+                        )}
+                        <span className="flex min-w-0 flex-col">
+                          <span className="text-[15px] font-semibold leading-tight">{sizeLabel(s.label)}</span>
+                          {s.price !== undefined && <span className="text-sm leading-tight text-slate"><PayAmount list={s.current ? price : s.price} excluded={p.offerTier === 'EXCLUDED'} /></span>}
+                        </span>
+                      </Link>
+                    </li>
+                  )
+                })}
+              </ul>
+            </nav>
+          )}
+          {/* Made to order, so any size or shape can be made (owner, 3 November 2026): the ads say so too. */}
+          {p.madeToOrder && sizes.length > 0 && (
+            <p className="pt-3 text-[14px] leading-snug text-slate">
+              Need another size or shape? It’s made to order, so{' '}
+              <WhatsAppButton
+                message={`Hi Heartwell, could the ${p.range?.name ?? p.title} be made in another size or shape? ${SITE_URL}${productHref(p.slug, variant?.sku, fabric?.fabric.code)}`}
+                context="product-size"
+                productId={p.id}
+                variantId={variant?.id}
+                productName={p.title}
+                className="font-semibold text-velvet"
+              >
+                ask us on WhatsApp
+              </WhatsAppButton>
+              .
+            </p>
           )}
 
           {p.variants.length > 0 && (
@@ -385,56 +420,6 @@ export function ProductPurchase({
             </fieldset>
           )}
 
-          {sizes.length > 0 && (
-            <nav aria-label={p.range?.axis1Name ?? 'Size'} className="flex flex-col gap-3 pt-6">
-              <span className="text-[15px] font-semibold">{p.range?.axis1Name ?? 'Size'}</span>
-              <ul className="grid grid-cols-2 gap-2">
-                {sizes.map((s) => {
-                  const drawing = plans[s.slug]
-                  return (
-                    <li key={s.label}>
-                      <Link
-                        href={s.href}
-                        aria-current={s.current ? 'page' : undefined}
-                        className={cn(
-                          'flex h-full min-h-[64px] items-center gap-3 rounded-2xl px-3 py-2 text-ink no-underline',
-                          s.current ? 'border-2 border-velvet bg-gold-tint' : 'border border-line bg-white hover:border-velvet',
-                        )}
-                      >
-                        {frame && (
-                          <span className="flex w-12 shrink-0 items-end self-stretch py-1">
-                            {drawing?.plan && <ScalePlan layout={drawing.plan} frame={frame} seats={drawing.seats} />}
-                          </span>
-                        )}
-                        <span className="flex min-w-0 flex-col">
-                          <span className="text-[15px] font-semibold leading-tight">{sizeLabel(s.label)}</span>
-                          {s.price !== undefined && <span className="text-sm leading-tight text-slate">{formatPrice(s.current ? price : s.price)}</span>}
-                        </span>
-                      </Link>
-                    </li>
-                  )
-                })}
-              </ul>
-            </nav>
-          )}
-          {/* Made to order, so any size or shape can be made (owner, 3 November 2026): the ads say so too. */}
-          {p.madeToOrder && sizes.length > 0 && (
-            <p className="pt-3 text-[14px] leading-snug text-slate">
-              Need another size or shape? It’s made to order, so{' '}
-              <WhatsAppButton
-                message={`Hi Heartwell, could the ${p.range?.name ?? p.title} be made in another size or shape? ${SITE_URL}${productHref(p.slug, variant?.sku, fabric?.fabric.code)}`}
-                context="product-size"
-                productId={p.id}
-                variantId={variant?.id}
-                productName={p.title}
-                className="font-semibold text-velvet"
-              >
-                ask us on WhatsApp
-              </WhatsAppButton>
-              .
-            </p>
-          )}
-
           {backs.length > 0 && (
             <nav aria-label={p.range?.axis2Name ?? 'Style'} className="flex flex-col gap-3 pt-5">
               <span className="text-[15px] font-semibold">{p.range?.axis2Name ?? 'Style'}</span>
@@ -494,6 +479,47 @@ export function ProductPurchase({
             )}
           </div>
 
+          {/* Run 6 (Loaf): paying, delivery and Christmas details after the choices and the buttons, all still here. */}
+          <div className="flex flex-col gap-3 pt-6">
+            {/*
+              How it's paid: the full price, to the driver, in one payment. (A "To pay today £0" row stood above this until
+              15 November 2026; the owner found customers read it as the first step of a payment plan.)
+            */}
+            <dl className="flex flex-col rounded-[14px] border border-line px-3.5 text-[15px]">
+              {/* One term with two descriptions (the amount and how it's paid), so the list stays valid for screen readers. */}
+              <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 py-2.5">
+                <dt className="font-semibold">Pay on delivery, in full</dt>
+                <dd className="font-display text-[20px] leading-none">{formatPrice(price - offerOff)}</dd>
+                <dd className="basis-full text-[13px] leading-snug text-slate">
+                  One payment to the driver, in cash or by bank transfer, once it&rsquo;s in your room
+                  {offerOff > 0 ? `, with ${offer.kind === 'event' && event ? `the ${event.copy.title}'s ${formatPrice(offerOff)}` : `your ${formatPrice(offerOff)} ${offer.kind === 'welcome' ? 'welcome offer' : 'offer'}`} taken off` : ''}. No deposit, no card, no
+                  finance.
+                </dd>
+              </div>
+            </dl>
+            {variant && <PostcodeCheck delivery={delivery} itemPrice={price - offerOff} />}
+            {variant && (
+              <ChristmasDeliveryNote state={event} facts={offers.christmas} madeToOrder={p.madeToOrder}>
+                <WhatsAppButton
+                  message={`Hello Heartwell, can the ${p.title} be delivered before Christmas to my postcode?`}
+                  context="christmas-delivery"
+                  productId={p.id}
+                  variantId={variant.id}
+                  productName={p.title}
+                >
+                  Check Christmas delivery on WhatsApp
+                </WhatsAppButton>
+              </ChristmasDeliveryNote>
+            )}
+            {variant && <div className="flex flex-wrap gap-x-4 gap-y-1 text-[15px] font-semibold">
+              {p.madeToOrder && fabricCount > 0 && <Link href="/fabric-samples">Order fabric samples</Link>}
+              <WhatsAppButton message={waMessage} context="product-summary" productId={p.id} variantId={variant.id} productName={p.title}>
+                Ask about this {noun}
+              </WhatsAppButton>
+            </div>}
+            {!showWelcome && event === null && <OfferStrip amount={Math.min(adAmount, price)} noun={noun} code={offers.code} />}
+          </div>
+
           {children}
         </div>
       </div>
@@ -503,6 +529,9 @@ export function ProductPurchase({
       {variant && (
         <StickyBuyBar
           price={price - offerOff}
+          list={price}
+          referenceOk={p.referenceOk}
+          excluded={p.offerTier === 'EXCLUDED'}
           onAdd={addToBasket}
           watch={addRef}
           name={heading.name}

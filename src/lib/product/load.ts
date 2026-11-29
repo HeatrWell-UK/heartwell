@@ -2,7 +2,7 @@ import 'server-only'
 import { unstable_cache } from 'next/cache'
 import { createPublicClient } from '@/lib/supabase/public'
 import { cloudinaryVideo } from '@/lib/videos'
-import { CATALOGUE_TAG, getCategories } from '@/lib/catalogue/listing'
+import { CATALOGUE_TAG, getCategories, offerFacts } from '@/lib/catalogue/listing'
 import { deliveryWindow, earliestPreferredDate, latestPreferredDate, londonToday } from '@/lib/delivery/window'
 import type { DeliverySettings } from '@/lib/delivery/pricing'
 import type { DeliveryArea } from '@/lib/delivery/areas'
@@ -80,6 +80,7 @@ async function loadProductPage(slug: string): Promise<ProductPageData | null> {
     db.from('videos').select('url, caption, kind, sort').eq('product_id', p.id).eq('is_active', true).order('sort').limit(6),
   ])
   for (const r of [siblings, fabrics, related, reviews, videos]) if (r?.error) throw new Error(`Product ${slug}: ${r.error.message}`)
+  const facts = await offerFacts()
 
   const siblingViews: SiblingView[] = (siblings?.data ?? []).map((s) => ({
     slug: s.slug,
@@ -120,6 +121,8 @@ async function loadProductPage(slug: string): Promise<ProductPageData | null> {
       title: r.title,
       price: fromPrice(r.base_price, adjustments),
       wasPrice: r.was_price === null ? null : fromPrice(r.was_price, adjustments),
+      referenceOk: facts.referenceOk.has(r.slug),
+      offerExcluded: facts.excluded.has(r.slug),
       image: shown?.image_url ?? null,
       imageAlt: shown?.colour_name ? `${r.title} in ${shown.colour_name}` : r.title,
     })
@@ -135,6 +138,7 @@ async function loadProductPage(slug: string): Promise<ProductPageData | null> {
     typeName: p.type.name,
     basePrice: p.base_price,
     wasPrice: p.was_price,
+    referenceOk: facts.referenceOk.has(p.slug),
     madeToOrder: p.made_to_order,
     madeInUk: p.origin === 'uk',
     shape: (typeof specs.shape === 'string' ? specs.shape : null) as Shape | null,
@@ -170,7 +174,7 @@ async function loadProductPage(slug: string): Promise<ProductPageData | null> {
   }
 }
 
-export const getProductPage = unstable_cache(loadProductPage, ['product-page-v6'], { revalidate: FIVE_MINUTES, tags: [CATALOGUE_TAG] })
+export const getProductPage = unstable_cache(loadProductPage, ['product-page-v7'], { revalidate: FIVE_MINUTES, tags: [CATALOGUE_TAG] })
 
 const loadDeliverySettings = unstable_cache(
   async () => {

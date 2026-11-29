@@ -38,6 +38,7 @@ export function SeasonPrice({
   from = false,
   size = 'sm',
   stack = false,
+  compact = false,
   className,
 }: {
   list: number
@@ -48,6 +49,8 @@ export function SeasonPrice({
   size?: PriceSize
   /** Tiles: the amount on its own line, then the list price and the saving, so every card lines up. */
   stack?: boolean
+  /** The buy bar: no saving chip, just the amount and the list price. */
+  compact?: boolean
   className?: string
 }) {
   const { pay, off, title } = useSeasonAmount(list, excluded)
@@ -64,14 +67,16 @@ export function SeasonPrice({
               <span className="sr-only">Previously </span>
               {formatPrice(list)}
             </s>
-            <span className="rounded-full bg-velvet px-2 py-1 text-[12px] font-semibold leading-none text-white">Save {formatPrice(off)}</span>
+            {!compact && <span className="rounded-full bg-velvet px-2 py-1 text-[12px] font-semibold leading-none text-white">Save {formatPrice(off)}</span>}
           </>
         ) : (
           <>
             <span className="text-[13px] tabular-nums text-slate">list price {formatPrice(list)}</span>
-            <span className="rounded-full bg-velvet px-2 py-1 text-[12px] font-semibold leading-none text-white">
-              {formatPrice(off)} off{title ? `, ${title.replace(/ sofa event$/, '')}` : ''}
-            </span>
+            {!compact && (
+              <span className="rounded-full bg-velvet px-2 py-1 text-[12px] font-semibold leading-none text-white">
+                {formatPrice(off)} off{title ? `, ${title.replace(/ sofa event$/, '')}` : ''}
+              </span>
+            )}
           </>
         ))}
     </span>

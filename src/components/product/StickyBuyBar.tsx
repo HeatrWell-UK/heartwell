@@ -6,6 +6,7 @@ import { WhatsAppButton, type WhatsAppButtonProps } from '@/components/ui/WhatsA
 import { WhatsAppGlyph } from '@/components/ui/WhatsAppGlyph'
 import { cn } from '@/lib/cn'
 import { formatPrice } from '@/lib/format'
+import { SeasonPrice } from '@/components/ui/SeasonPrice'
 
 /**
  * "Add £749" at the bottom of the screen whenever the page's own "Add to
@@ -21,6 +22,9 @@ import { formatPrice } from '@/lib/format'
  */
 export function StickyBuyBar({
   price,
+  list,
+  referenceOk,
+  excluded,
   onAdd,
   watch,
   name,
@@ -28,6 +32,10 @@ export function StickyBuyBar({
   whatsApp,
 }: {
   price: number
+  /** Run 6: the list price and reference rule, for the shared price display. */
+  list: number
+  referenceOk: boolean
+  excluded: boolean
   onAdd: () => void
   watch: RefObject<HTMLElement | null>
   /** Shown beside the button on wide screens: "Ashton" and "5 seater corner, high back · Grey". */
@@ -68,9 +76,11 @@ export function StickyBuyBar({
     >
       {/* Lined up with the page's content (1200 px less its side padding). */}
       <div className="mx-auto flex max-w-[1152px] items-center gap-3">
-        <p className="hidden min-w-0 flex-1 flex-col lg:flex">
-          <span className="truncate font-display text-[22px] leading-tight">{name}</span>
-          {detail && <span className="truncate text-[14px] text-slate">{detail}</span>}
+        {/* Run 6 (Loaf, Castlery): the piece and its price, on phones too. */}
+        <p className="flex min-w-0 flex-1 flex-col gap-0.5">
+          <span className="truncate font-display text-[17px] leading-tight lg:text-[22px]">{name}</span>
+          {detail && <span className="hidden truncate text-[14px] text-slate lg:block">{detail}</span>}
+          <SeasonPrice list={list} referenceOk={referenceOk} excluded={excluded} compact className="flex-nowrap [&>span:first-child>span:last-child]:text-[18px]" />
         </p>
         <WhatsAppButton
           {...chat}
@@ -83,9 +93,9 @@ export function StickyBuyBar({
           type="button"
           onClick={onAdd}
           aria-label={`Add ${amount} to basket`}
-          className="min-h-[52px] flex-1 rounded-full bg-velvet-sheen px-6 text-[17px] font-semibold text-white lg:min-w-[300px] lg:flex-none"
+          className="min-h-[52px] shrink-0 rounded-full bg-velvet-sheen px-5 text-[16px] font-semibold text-white lg:min-w-[300px] lg:px-6 lg:text-[17px]"
         >
-          Add {amount}
+          Add to basket
         </button>
       </div>
     </div>

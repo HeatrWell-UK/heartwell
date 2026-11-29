@@ -55,6 +55,8 @@ export interface ProductCardView {
   price: number
   /** The price before a deal, when it's on one (shown struck through). */
   wasPrice?: number | null
+  referenceOk?: boolean
+  offerExcluded?: boolean
   image: string | null
   imageAlt: string
 }
@@ -81,6 +83,8 @@ export interface ProductPageData {
   basePrice: number
   /** The base price before a deal (Admin → product → was price), or null when it isn't on one. */
   wasPrice: number | null
+  /** Run 6: the list price was the unchanged selling price for 28+ days before the season (may be struck through). */
+  referenceOk: boolean
   madeToOrder: boolean
   madeInUk: boolean
   shape: Shape | null

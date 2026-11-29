@@ -13,7 +13,9 @@ import { Breadcrumbs } from '@/components/layout/Breadcrumbs'
 import { ProductPurchase, type PurchaseProduct, type SizePlans } from '@/components/product/ProductPurchase'
 import { PromiseRows } from '@/components/product/PromiseRows'
 import { FitPanel } from '@/components/product/FitPanel'
-import { ProductDetails } from '@/components/product/ProductDetails'
+import { CarePanel, DeliveryPanel, OverviewPanel } from '@/components/product/ProductDetails'
+import { ProductTabs } from '@/components/product/ProductTabs'
+import { MapPinIcon } from '@phosphor-icons/react/ssr'
 import { Reviews } from '@/components/product/Reviews'
 import { Videos } from '@/components/product/Videos'
 import { RelatedRail } from '@/components/product/ProductCard'
@@ -46,8 +48,8 @@ export const NO_VARIANT = '-'
 
 /** Only what the interactive part needs, so the page sends the browser no more than that. */
 function purchaseProps(p: ProductPageData): PurchaseProduct {
-  const { id, slug, title, typeName, basePrice, wasPrice, madeToOrder, madeInUk, variants, siblings, fabrics, gallery, closeUps, range, offerTier, axis1Value, axis2Value, shape } = p
-  return { id, slug, title, typeName, basePrice, wasPrice, madeToOrder, madeInUk, variants, siblings, fabrics, gallery, closeUps, range, offerTier, axis1Value, axis2Value, shape }
+  const { id, slug, title, typeName, basePrice, wasPrice, referenceOk, madeToOrder, madeInUk, variants, siblings, fabrics, gallery, closeUps, range, offerTier, axis1Value, axis2Value, shape } = p
+  return { id, slug, title, typeName, basePrice, wasPrice, referenceOk, madeToOrder, madeInUk, variants, siblings, fabrics, gallery, closeUps, range, offerTier, axis1Value, axis2Value, shape }
 }
 
 export async function productMetadata({ slug, variant: sku }: ProductChoice): Promise<Metadata> {
@@ -138,21 +140,42 @@ export async function ProductPage({ slug, variant: sku, fabric: fabricCode }: Pr
       </ProductPurchase>
 
       <div className="mx-auto flex max-w-[1200px] flex-col gap-12 pt-10 lg:gap-20 lg:px-6 lg:pt-20">
-        <FitPanel shape={product.shape} noun={noun} dimensions={product.dimensions} pieces={product.pieces} note={product.dimensionsNote} askHref={askHref} />
+        {/* Run 6: the details as four tabs (Loaf). Every line the old "About" accordion and "Will it fit?" panel had is in one of them. */}
+        <section aria-labelledby="about" className="flex flex-col gap-4 px-4 lg:px-0">
+          <h2 id="about" className="text-[28px] leading-tight lg:text-[36px]">
+            About {name}
+          </h2>
+          <ProductTabs
+            label={`About the ${name}`}
+            tabs={[
+              {
+                id: 'overview',
+                label: 'Overview',
+                content: (
+                  <OverviewPanel product={product}>
+                    {/* The range page answers "<range> sofa" searches (docs/KEYWORDS.md); without this link most were reached only from /ranges. */}
+                    {product.range && product.siblings.length > 1 && (
+                      <p className="text-[16px]">
+                        <Link href={`/ranges/${product.range.slug}`} className="font-semibold">
+                          Every {product.range.name} size, with prices and measurements
+                        </Link>
+                      </p>
+                    )}
+                  </OverviewPanel>
+                ),
+              },
+              {
+                id: 'dimensions',
+                label: 'Dimensions',
+                content: <FitPanel shape={product.shape} noun={noun} dimensions={product.dimensions} pieces={product.pieces} note={product.dimensionsNote} askHref={askHref} />,
+              },
+              { id: 'materials', label: 'Materials and care', content: <CarePanel product={product} /> },
+              { id: 'delivery', label: 'Delivery and returns', content: <DeliveryPanel delivery={delivery} /> },
+            ]}
+          />
+        </section>
         <div className="flex flex-col gap-12 px-4 lg:grid lg:grid-cols-[6fr_5fr] lg:gap-16 lg:px-0">
           <div className="flex flex-col gap-12">
-            <div className="flex flex-col gap-4">
-              <h2 className="text-[28px] leading-tight lg:text-[36px]">About {name}</h2>
-              <ProductDetails product={product} delivery={delivery} />
-              {/* The range page answers "<range> sofa" searches (docs/KEYWORDS.md); without this link most were reached only from /ranges. */}
-              {product.range && product.siblings.length > 1 && (
-                <p className="text-[16px]">
-                  <Link href={`/ranges/${product.range.slug}`} className="font-semibold">
-                    Every {product.range.name} size, with prices and measurements
-                  </Link>
-                </p>
-              )}
-            </div>
             {/* The questions people search for, answered from this piece's own details (docs/KEYWORDS.md). */}
             <QuestionList
               id="questions"
@@ -161,6 +184,25 @@ export async function ProductPage({ slug, variant: sku, fabric: fabricCode }: Pr
             />
           </div>
           <div className="flex flex-col gap-10">
+            {CONTACT.visitAddress && (
+              <section aria-labelledby="see-it" className="flex flex-col gap-3 rounded-[var(--radius-card)] bg-gold-cream-tint p-5 ring-1 ring-gold-pale/50 lg:p-6">
+                <h2 id="see-it" className="text-[24px] leading-tight lg:text-[28px]">
+                  See the {name} in {CONTACT.visitAddress.locality}
+                </h2>
+                <p className="flex items-start gap-2 text-[15px] leading-snug text-slate">
+                  <MapPinIcon aria-hidden="true" size={18} className="mt-0.5 shrink-0 text-gold-dark" />
+                  {CONTACT.visitAddress.street}, {CONTACT.visitAddress.locality}. Visits by appointment, {CONTACT.visit.days[0]} to {CONTACT.visit.days.at(-1)}, {CONTACT.visit.hours}. Ask us which pieces and fabrics are on show before you come.
+                </p>
+                <p className="flex flex-wrap gap-x-5 gap-y-2 text-[15px] font-semibold">
+                  <Link href="/visit-us">Plan a visit</Link>
+                  {CONTACT.whatsAppNumber && (
+                    <WhatsAppButton message={`Hi Heartwell, I would like to see the ${product.title} in ${CONTACT.visitAddress.locality}. When can I visit?`} context="product-visit" productId={product.id} productName={product.title}>
+                      Book on WhatsApp
+                    </WhatsAppButton>
+                  )}
+                </p>
+              </section>
+            )}
             <Videos videos={product.videos} title={product.title} />
             <Reviews reviews={product.reviews} stats={product.reviewStats} name={name} ask={ask} />
           </div>
