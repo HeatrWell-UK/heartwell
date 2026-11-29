@@ -33,6 +33,16 @@ export function BasketView({ offers }: { offers: ShopOffers }) {
   const basket = useBasket()
   const hydrated = useHydrated()
   const offer = useBasketOffer(basket.lines, offers)
+  // Run 6 recovery (owner): a pinned Checkout bar on phones whenever the real button is off screen.
+  const checkoutRef = useRef<HTMLSpanElement>(null)
+  const [checkoutVisible, setCheckoutVisible] = useState(true)
+  useEffect(() => {
+    const el = checkoutRef.current
+    if (!el) return
+    const io = new IntersectionObserver(([e]) => e && setCheckoutVisible(e.isIntersecting))
+    io.observe(el)
+    return () => io.disconnect()
+  })
   const [removed, setRemoved] = useState(0)
   const refreshed = useRef(false)
 
@@ -121,7 +131,20 @@ export function BasketView({ offers }: { offers: ShopOffers }) {
                       <PlusIcon aria-hidden="true" size={18} weight="bold" />
                     </button>
                   </div>
-                  <Price amount={line.view.unitPrice * line.quantity} className="text-[20px]" />
+                  {(() => {
+                    // Run 6 recovery: the season's £50 per unit on this line, while the visitor's window is live.
+                    const list = line.view.unitPrice * line.quantity
+                    const off = offer.kind === 'event' && line.view.offerTier !== 'EXCLUDED' ? Math.min(list, offers.event.mtoAmount * line.quantity) : 0
+                    return off > 0 ? (
+                      <span className="flex flex-col items-end gap-0.5 text-right">
+                        <Price amount={list - off} className="text-[20px]" />
+                        <span className="text-[12px] text-slate">list price {formatPrice(list)}</span>
+                        <span className="rounded-full bg-velvet px-2 py-0.5 text-[11px] font-semibold text-white">You save {formatPrice(off)}</span>
+                      </span>
+                    ) : (
+                      <Price amount={list} className="text-[20px]" />
+                    )
+                  })()}
                 </div>
                 <button
                   type="button"
@@ -146,7 +169,7 @@ export function BasketView({ offers }: { offers: ShopOffers }) {
             Summary
           </h2>
           {offer.event ? (
-            <EventNote state={offer.event} units={offer.kind === 'event' ? offer.eventUnits : 0} />
+            <EventNote state={offer.event} units={offer.kind === 'event' ? offer.eventUnits : 0} compact />
           ) : offer.kind === 'ad' ? (
             <OfferStrip amount={offer.amount} code={offers.code} />
           ) : (
@@ -188,9 +211,11 @@ export function BasketView({ offers }: { offers: ShopOffers }) {
           </p>
           {offer.short > 0 && <MinimumNote short={offer.short} minimum={offers.minOrder} subtotal={basket.subtotal} />}
           {canCheckout ? (
-            <ButtonLink href="/checkout" block>
-              Go to checkout
-            </ButtonLink>
+            <span ref={checkoutRef} className="block">
+              <ButtonLink href="/checkout" block>
+                Go to checkout
+              </ButtonLink>
+            </span>
           ) : (
             <>
               <Button block disabled>
@@ -218,6 +243,18 @@ export function BasketView({ offers }: { offers: ShopOffers }) {
           </ol>
         </section>
       </div>
+      {/* Run 6 recovery: the way to checkout stays in reach on phones (hidden while the real button is on screen). */}
+      {canCheckout && !checkoutVisible && (
+        <div className="fixed bottom-3 left-3 right-20 z-30 flex items-center gap-3 rounded-full bg-white/95 p-1.5 pl-4 shadow-[0_10px_28px_-8px_rgb(20_2_6/0.45)] ring-1 ring-line backdrop-blur-sm lg:hidden">
+          <span className="flex min-w-0 flex-1 flex-col leading-tight">
+            <span className="text-[11px] text-slate">To pay on delivery</span>
+            <span className="font-display text-[20px] text-ink">{formatPrice(toPay)}</span>
+          </span>
+          <ButtonLink href="/checkout" size="sm" className="min-h-12 shrink-0 px-5">
+            Checkout
+          </ButtonLink>
+        </div>
+      )}
     </div>
   )
 }

@@ -234,7 +234,15 @@ export function CheckoutForm({ settings, windowLabel, earliestDate, latestDate, 
       // Journeys: which kinds of field failed, never what was typed.
       for (const k of Object.keys(e)) journey('validation_error', { fieldCategory: fieldCategoryFor(k), errorCode: 'check_failed', section: 'checkout' })
       setError({ code: 'BAD_INPUT', message: 'Please check the highlighted details.' })
-      errorRef.current?.focus()
+      // Run 6 recovery: take the shopper straight to the first field that needs them.
+      requestAnimationFrame(() => {
+        const first = document.querySelector<HTMLElement>('form[data-journey-form="checkout"] [id$="-error"]')
+        const field = first?.parentElement?.querySelector<HTMLElement>('input, select, textarea')
+        if (field) {
+          field.scrollIntoView({ block: 'center', behavior: 'smooth' })
+          field.focus({ preventScroll: true })
+        } else errorRef.current?.focus()
+      })
       return
     }
     if (!shown) {
@@ -296,7 +304,7 @@ export function CheckoutForm({ settings, windowLabel, earliestDate, latestDate, 
 
   const err = (k: FieldKey) => fieldErrors[k]
   const describedBy = (k: FieldKey, help?: string) => [help, err(k) ? `${id}-${k}-error` : null].filter(Boolean).join(' ') || undefined
-  const sectionClass = 'flex flex-col gap-4 rounded-[var(--radius-card)] border border-line bg-white p-4 lg:p-6'
+  const sectionClass = 'flex flex-col gap-3.5 rounded-[var(--radius-card)] border border-line-soft bg-white p-4 lg:gap-4 lg:p-6'
 
   return (
     <form
@@ -308,7 +316,7 @@ export function CheckoutForm({ settings, windowLabel, earliestDate, latestDate, 
       }}
       className="flex flex-col gap-6 lg:grid lg:grid-cols-[minmax(0,1fr)_400px] lg:items-start lg:gap-10"
     >
-      <div className="flex flex-col gap-6">
+      <div className="flex flex-col gap-4 lg:gap-6">
         <div ref={errorRef} tabIndex={-1} className="outline-none">
           {error && (
             <p role="alert" className="flex items-start gap-2 rounded-[var(--radius-field)] border-2 border-error bg-white p-4 text-[15px] font-semibold text-error">
@@ -319,7 +327,7 @@ export function CheckoutForm({ settings, windowLabel, earliestDate, latestDate, 
         </div>
 
         <fieldset className={sectionClass}>
-          <Legend n={1}>Your details</Legend>
+          <Legend>Your details</Legend>
           <Field label="Full name" id={`${id}-name`} error={err('name')} errorId={`${id}-name-error`}>
             <TextInput
               id={`${id}-name`}
@@ -409,7 +417,7 @@ export function CheckoutForm({ settings, windowLabel, earliestDate, latestDate, 
         </fieldset>
 
         <fieldset className={sectionClass}>
-          <Legend n={2}>Delivery address</Legend>
+          <Legend>Delivery address</Legend>
           <AddressStep
             value={address}
             onChange={(v) => {
@@ -423,8 +431,8 @@ export function CheckoutForm({ settings, windowLabel, earliestDate, latestDate, 
         </fieldset>
 
         <fieldset className={sectionClass} disabled={!canOrderHere && address.outcome.kind === 'quote'}>
-          <Legend n={3}>Delivery</Legend>
-          <p className="text-[15px] text-slate">
+          <Legend>Delivery</Legend>
+          <p className="text-[14px] leading-snug text-slate">
             {area
               ? `Delivery to ${area.name} is ${formatPrice(area.charge)}, to the ground floor. Orders there take ${area.minWorkingDays} to ${area.maxWorkingDays} working days, so most arrive ${area.windowLabel}; we ring to book the day.`
               : canOrderHere
@@ -492,10 +500,17 @@ export function CheckoutForm({ settings, windowLabel, earliestDate, latestDate, 
         </fieldset>
 
         <fieldset className={sectionClass}>
-          <Legend n={4}>Anything else?</Legend>
-          <Field label="Delivery notes" optional help="Parking, steps, a tight turn on the stairs: anything that helps the drivers." helpId={`${id}-notes-help`} id={`${id}-notes`}>
-            <TextArea id={`${id}-notes`} value={notes} maxLength={1000} onChange={(e) => setNotes(e.target.value)} aria-describedby={`${id}-notes-help`} />
-          </Field>
+          <Legend>Anything else?</Legend>
+          {/* Run 6 recovery: optional, so folded until wanted (opens by itself if a note was already typed). */}
+          <details className="group" open={notes !== ''}>
+            <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between text-[15px] font-semibold text-velvet [&::-webkit-details-marker]:hidden">
+              Add a note for the drivers (optional)
+              <span aria-hidden="true" className="transition-transform group-open:rotate-45">+</span>
+            </summary>
+            <Field label="Delivery notes" optional help="Parking, steps, a tight turn on the stairs: anything that helps the drivers." helpId={`${id}-notes-help`} id={`${id}-notes`}>
+              <TextArea id={`${id}-notes`} value={notes} maxLength={1000} onChange={(e) => setNotes(e.target.value)} aria-describedby={`${id}-notes-help`} />
+            </Field>
+          </details>
           {event && <EventNote state={event} units={eventApplies ? (shown?.eventUnits ?? 0) : 0} />}
           {welcomeApplies && <WelcomeNote state={welcome} amount={offers.welcome.amount} hours={offers.welcome.hours} applied />}
           {shown?.offerSource === 'paid_entitlement' && shown.discountAmount > 0 && code === '' ? (
@@ -544,6 +559,22 @@ export function CheckoutForm({ settings, windowLabel, earliestDate, latestDate, 
             <input id={`${id}-website`} tabIndex={-1} autoComplete="off" value={website} onChange={(e) => setWebsite(e.target.value)} />
           </div>
         </fieldset>
+        {/* Run 6 recovery: on phones the Place order button rides at the bottom with the total; missing details turn red and the page goes to the first one. */}
+        {hydrated && basket.lines.length > 0 && (
+          <div className="sticky bottom-2 z-20 mr-16 flex items-center gap-3 rounded-full bg-white/95 p-1.5 pl-4 shadow-[0_10px_28px_-8px_rgb(20_2_6/0.45)] ring-1 ring-line backdrop-blur-sm lg:hidden">
+            <span className="flex min-w-0 flex-1 flex-col leading-tight">
+              <span className="text-[11px] text-slate">To pay on delivery</span>
+              <span className="font-display text-[20px] text-ink">{formatPrice(total)}</span>
+            </span>
+            <button
+              type="submit"
+              disabled={placing || address.outcome.kind === 'quote' || short > 0}
+              className="min-h-12 shrink-0 rounded-full bg-velvet-sheen px-5 text-[15px] font-semibold text-white disabled:bg-none disabled:bg-line-soft disabled:text-slate"
+            >
+              {placing ? 'Placing…' : 'Place order'}
+            </button>
+          </div>
+        )}
       </div>
 
       <section aria-labelledby={`${id}-summary`} className="hw-panel flex flex-col gap-4 px-5 py-6 lg:sticky lg:top-6 lg:px-7 lg:py-7">
@@ -676,18 +707,9 @@ function Check({ id, checked, onChange, label, hint }: { id: string; checked: bo
 }
 
 /** A section's heading: its number in gold (the same numbers as How paying works) and its name. */
-function Legend({ n, children }: { n: number; children: React.ReactNode }) {
-  return (
-    <legend className="float-left flex w-full items-center gap-3 font-display text-[22px] leading-tight lg:text-[24px]">
-      <span aria-hidden="true" className="bg-gold-sheen flex size-8 shrink-0 items-center justify-center rounded-full text-[16px] text-wine">
-        {n}
-      </span>
-      <span>
-        <span className="sr-only">Step {n}: </span>
-        {children}
-      </span>
-    </legend>
-  )
+function Legend({ children }: { children: React.ReactNode }) {
+  // Run 6 recovery: plain headings; the page no longer numbers steps twice.
+  return <legend className="float-left w-full font-display text-[21px] leading-tight lg:text-[24px]">{children}</legend>
 }
 
 function Row({ label, value, accent }: { label: string; value: string; accent?: boolean }) {

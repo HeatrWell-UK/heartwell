@@ -116,9 +116,26 @@ export function EventEnded({ state, className }: { state: EventState; className?
 }
 
 /** Basket and checkout: what the season takes off, in one line. */
-export function EventNote({ state, units, className }: { state: EventState; units: number; className?: string }) {
+export function EventNote({ state, units, className, compact = false }: { state: EventState; units: number; className?: string; compact?: boolean }) {
   if (state.window.kind === 'ended') return <EventEnded state={state} className={className} />
   if (state.window.kind !== 'live') return null
+  // Run 6 recovery: the basket's short form; the full wording is one tap away.
+  if (compact)
+    return (
+      <details className={cn('group rounded-[var(--radius-field)] bg-gold-tint px-3.5 py-2.5 text-[14px] leading-snug', className)}>
+        <summary className="flex cursor-pointer list-none items-center gap-2 font-semibold text-ink [&::-webkit-details-marker]:hidden">
+          <HeartIcon aria-hidden="true" size={18} weight="fill" className="shrink-0 text-gold-dark" />
+          <span className="flex-1">
+            {state.copy.title}: {state.words}
+            {units > 0 ? `, taken off ${units} ${units === 1 ? 'piece' : 'pieces'}` : ''}
+          </span>
+          <span aria-hidden="true" className="text-gold-dark transition-transform group-open:rotate-45">+</span>
+        </summary>
+        <p className="mt-1.5 pl-[26px] text-slate">
+          Code {state.copy.code} is already applied. One offer per piece; footstools aren’t included. This 14-day window has {windowLeftText(state.window.ends)} left and renews on your next visit, until {state.lastDay}.
+        </p>
+      </details>
+    )
   return (
     <div role="note" className={cn('flex gap-3 rounded-[var(--radius-field)] bg-gold-tint px-3.5 py-3 text-[15px] leading-snug', className)}>
       <HeartIcon aria-hidden="true" size={22} weight="fill" className="mt-0.5 shrink-0 text-gold-dark" />
