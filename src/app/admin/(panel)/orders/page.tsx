@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { CaretRightIcon, MagnifyingGlassIcon, PlusIcon, TrayIcon } from '@phosphor-icons/react/ssr'
 import { OrderStatusBadge, SOURCE_LABEL, Tag } from '@/components/admin/OrderBits'
 import { listOrders, orderOverview, PER_PAGE } from '@/lib/admin/load-orders'
+import { createClient } from '@/lib/supabase/server'
 import { dualTime, FILTERS, isFilter, whatsAppTo, type FilterKey } from '@/lib/admin/orders'
 import { formatPrice } from '@/lib/format'
 import { cn } from '@/lib/cn'
@@ -18,6 +19,26 @@ export default async function OrdersPage({ searchParams }: Props) {
   const q = (sp.q ?? '').slice(0, 60)
   const page = /^\d+$/.test(sp.page ?? '') ? Math.max(1, Number(sp.page)) : 1
   const [{ orders, total }, overview] = await Promise.all([listOrders({ filter, q, page }), orderOverview()])
+  // Run 6 recovery (owner): each order shows where its Meta Purchase stands.
+  const ids = orders.map((o) => o.id)
+  const db = await createClient()
+  const [outboxRes, consentRes] = ids.length
+    ? await Promise.all([
+        db.from('conversion_outbox').select('order_id, status').in('order_id', ids).eq('platform', 'meta').eq('event_name', 'Purchase'),
+        db.from('orders').select('id, tracking_consent').in('id', ids),
+      ])
+    : [{ data: [] }, { data: [] }]
+  const metaOf = new Map(((outboxRes.data ?? []) as { order_id: string; status: string }[]).map((r) => [r.order_id, r.status]))
+  const consentOf = new Map(((consentRes.data ?? []) as { id: string; tracking_consent: string | null }[]).map((r) => [r.id, r.tracking_consent]))
+  const metaTag = (id: string, isTest: boolean) => {
+    const st = metaOf.get(id)
+    if (isTest) return null
+    if (st === 'sent' || st === 'sending') return { text: 'Meta: sent', tone: 'source' as const }
+    if (st === 'pending' || st === 'failed') return { text: st === 'failed' ? 'Meta: failed' : 'Meta: waiting for you', tone: 'warn' as const }
+    if (st === 'held') return { text: 'Meta: verify first', tone: 'hold' as const }
+    if (st === 'skipped') return { text: 'Meta: skipped', tone: 'source' as const }
+    return consentOf.get(id) === 'granted' ? { text: 'Meta: not created yet', tone: 'source' as const } : { text: 'Meta: no consent', tone: 'source' as const }
+  }
   const lastPage = Math.max(1, Math.ceil(total / PER_PAGE))
   const href = (f: FilterKey, p = 1) => {
     const params = new URLSearchParams({ filter: f })
@@ -119,6 +140,10 @@ export default async function OrdersPage({ searchParams }: Props) {
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="font-mono text-sm font-semibold">{o.reference}</span>
                     <OrderStatusBadge status={o.status} />
+                    {(() => {
+                      const t = metaTag(o.id, Boolean((o as { is_test?: boolean }).is_test))
+                      return t ? <Tag tone={t.tone}>{t.text}</Tag> : null
+                    })()}
                     {o.held_at && <Tag tone="hold">Hold</Tag>}
                     {o.source !== 'website' && <Tag tone="source">{SOURCE_LABEL[o.source] ?? o.source}</Tag>}
                     {o.has_made_to_order && <Tag tone="warn">Made to order</Tag>}

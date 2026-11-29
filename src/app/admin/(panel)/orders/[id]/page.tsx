@@ -14,6 +14,7 @@ import { ALLOWED_MOVES, canHold, dualTime, HOLD_REASONS, holdMessage, isStatus, 
 import { toEmailData } from '@/lib/admin/order-view'
 import { confirmRequestMessage, copyBlock } from '@/lib/email/order-emails'
 import { outboxAction, verifyOrder } from '../../tracking/actions'
+import { SignalStatus, type OutboxRow } from '@/components/admin/SignalStatus'
 import { purchaseWindow, purchaseWindowText, OUTBOX_NOTE } from '@/lib/tracking/purchase-window'
 import { formatPrice } from '@/lib/format'
 import { formatDeliveryDate } from '@/lib/delivery/window'
@@ -72,9 +73,11 @@ export default async function OrderPage({ params, searchParams }: Props) {
   if (!order) notFound()
 
   // The website visit behind the order, and whether Meta has its Purchase yet.
-  const [visitResult, purchaseResult] = await Promise.all([
+  const [visitResult, purchaseResult, signalsResult] = await Promise.all([
     order.arrival_id ? db.rpc('find_visits', { p_input: { arrival_id: order.arrival_id, include_tests: true } }) : null,
     db.from('conversion_outbox').select('id, status, note').eq('order_id', order.id).eq('platform', 'meta').eq('event_name', 'Purchase').maybeSingle(),
+    // Run 6 recovery: every signal for this order, for the always-visible status panel.
+    db.from('conversion_outbox').select('platform, event_name, status, skip_reason, sent_at').eq('order_id', order.id),
   ])
   const linkedVisit = ((visitResult?.data as { visits?: FoundVisit[] } | null)?.visits ?? [])[0] ?? null
   const manualOrder = order.source === 'whatsapp' || order.source === 'phone'
@@ -228,6 +231,7 @@ export default async function OrderPage({ params, searchParams }: Props) {
         )}
         {purchaseWaiting && !order.is_test && held && <p className="text-xs text-zinc-500">The Meta Purchase waits until it’s confirmed again.</p>}
         {purchaseGone && <p className="text-xs text-zinc-500">Meta has this order’s Purchase.</p>}
+        <SignalStatus rows={(signalsResult.data ?? []) as OutboxRow[]} consent={order.tracking_consent} isTest={order.is_test} delivered={status === 'delivered'} />
         {purchase?.note && OUTBOX_NOTE[purchase.note] && <p className="text-xs font-semibold text-amber-800">{OUTBOX_NOTE[purchase.note]}</p>}
         {canHold(status) && !held && (
           <details className="border-t border-zinc-100 pt-3">

@@ -17,7 +17,7 @@ import { useWelcome, WelcomeNote } from '@/components/offer/WelcomeOffer'
 import { EventNote, useEvent } from '@/components/offer/EventOffer'
 import { MinimumNote } from '@/components/checkout/MinimumNote'
 import { shortOfMinimum, type ShopOffers } from '@/lib/offers/welcome'
-import { isQaVisit, readConsent, sessionFbclid, touchForOrder, track, visitIds } from '@/lib/tracking/browser'
+import { captureTouch, isQaVisit, readConsent, saveConsent, sessionFbclid, touchForOrder, track, visitIds } from '@/lib/tracking/browser'
 import { TRACKING } from '@/config/tracking'
 import { useHydrated } from '@/lib/basket/use-hydrated'
 import { deliveryLines, floorName, quoteDelivery, type DeliverySettings } from '@/lib/delivery/pricing'
@@ -78,6 +78,8 @@ export function CheckoutForm({ settings, windowLabel, earliestDate, latestDate, 
   const [codeInput, setCodeInput] = useState('')
   const [code, setCode] = useState('')
   const [reminder, setReminder] = useState(false)
+  // Run 6 recovery: an optional, unticked consent to tell Meta about this order (most orders had no consent at all).
+  const [adConsent, setAdConsent] = useState(false)
   const [website, setWebsite] = useState('')
 
   const [quote, setQuote] = useState<{ key: string; value: CheckoutQuote } | null>(null)
@@ -262,6 +264,12 @@ export function CheckoutForm({ settings, windowLabel, earliestDate, latestDate, 
       return
     }
     setPlacing(true)
+    // The shopper's own tick is their consent for advertising measurement: saved like the cookie choice (changeable in Cookie settings),
+    // and the visit's ad arrival, held in memory until now, is recorded for this order.
+    if (adConsent && !readConsent().marketing) {
+      saveConsent({ marketing: true, analytics: readConsent().analytics })
+      captureTouch()
+    }
     rememberPostcode(address.postcode)
     const res = await placeOrder({
       ...quoteInput,
@@ -559,6 +567,15 @@ export function CheckoutForm({ settings, windowLabel, earliestDate, latestDate, 
             label="If I don’t finish, remind me about my basket"
             hint="By email or WhatsApp, using the details above. We keep it for 90 days at most."
           />
+          {hydrated && !readConsent().marketing && (
+            <Check
+              id={`${id}-ads`}
+              checked={adConsent}
+              onChange={setAdConsent}
+              label="Let us tell Meta (Facebook and Instagram) about this order"
+              hint="Optional. It helps our adverts reach people like you. Change it any time in Cookie settings."
+            />
+          )}
           <div aria-hidden="true" className="absolute left-[-9999px] h-px w-px overflow-hidden">
             <label htmlFor={`${id}-website`}>Website</label>
             <input id={`${id}-website`} tabIndex={-1} autoComplete="off" value={website} onChange={(e) => setWebsite(e.target.value)} />
