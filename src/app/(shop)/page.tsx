@@ -43,11 +43,11 @@ export default async function HomePage() {
     <div className="pb-16 lg:pb-24">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdString([organizationJsonLd(SITE_URL), websiteJsonLd(SITE_URL)]) }} />
       <Hero ranges={homeRanges(ranges, 4)} windowLabel={windowLabel} welcome={offers.welcome} event={offers.event} />
-      {/* Run 6: shopping first (shapes), then how paying works (Run 5 audit: payment came before any shopping choice). */}
-      {sofas && <ShopByShape tree={tree} department={sofas} listing={listing} />}
+      {/* Run 6 recovery: real sofas first, then shapes and ranges, then how paying works (Run 5 audit: payment came before any shopping choice). */}
       <FeaturedSofas products={pickFeatured(listing)} fabricCount={fabricCount} total={listing.length} />
-      <HowPayingWorks windowLabel={windowLabel} />
+      {sofas && <ShopByShape tree={tree} department={sofas} listing={listing} />}
       <OurRanges ranges={homeRanges(ranges, 9)} total={ranges.length} fabricCount={fabricCount} />
+      <HowPayingWorks windowLabel={windowLabel} />
       <FabricStory collections={fabrics} />
       <DeliveryMap delivery={delivery} />
       <HomeFaq delivery={delivery} fabricCount={fabricCount} />

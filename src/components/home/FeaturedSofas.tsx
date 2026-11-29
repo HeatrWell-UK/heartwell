@@ -23,13 +23,27 @@ export function pickFeatured(listing: ListingProduct[], count = 8): ListingProdu
     .slice(0, count)
 }
 
-export function FeaturedSofas({ products, fabricCount, total }: { products: ListingProduct[]; fabricCount: number; total: number }) {
+export function FeaturedSofas({
+  products,
+  fabricCount,
+  total,
+  title = 'Sofas to start with',
+  id = 'featured',
+  className = 'pt-12 lg:pt-20',
+}: {
+  products: ListingProduct[]
+  fabricCount: number
+  total: number
+  title?: string
+  id?: string
+  className?: string
+}) {
   if (products.length === 0) return null
   return (
-    <section aria-labelledby="featured" className="mx-auto flex max-w-[1200px] flex-col gap-5 pt-12 lg:gap-7 lg:px-6 lg:pt-20">
+    <section aria-labelledby={id} className={`mx-auto flex w-full max-w-[1200px] flex-col gap-5 lg:gap-7 lg:px-6 ${className}`}>
       <div className="flex items-end justify-between gap-4 px-4 lg:px-0">
-        <h2 id="featured" className="text-[30px] leading-tight lg:text-[42px]">
-          Sofas to start with
+        <h2 id={id} className="text-[30px] leading-tight lg:text-[42px]">
+          {title}
         </h2>
         <Link href="/sofas" className="shrink-0 pb-1 text-[15px] font-semibold lg:text-[16px]">
           See all {total}

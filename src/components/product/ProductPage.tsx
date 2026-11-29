@@ -18,7 +18,7 @@ import { ProductTabs } from '@/components/product/ProductTabs'
 import { MapPinIcon } from '@phosphor-icons/react/ssr'
 import { Reviews } from '@/components/product/Reviews'
 import { Videos } from '@/components/product/Videos'
-import { RelatedRail } from '@/components/product/ProductCard'
+import { FeaturedSofas } from '@/components/home/FeaturedSofas'
 import { CONTACT, whatsAppHref } from '@/config/contact'
 import { WhatsAppButton } from '@/components/ui/WhatsAppButton'
 import { SITE_URL } from '@/config/site'
@@ -26,7 +26,7 @@ import { OPEN_GRAPH_BASE } from '@/config/brand'
 import { QuestionList } from '@/components/content/QuestionList'
 import { productQuestions } from '@/lib/seo/answers'
 import { getDeliveryInfo, getProductPage } from '@/lib/product/load'
-import { getCategories, getListing, sentenceCase } from '@/lib/catalogue/listing'
+import { getCategories, getFabricLibrary, getListing, sentenceCase } from '@/lib/catalogue/listing'
 import { categoryHref, trail } from '@/lib/catalogue/tree'
 import { pickFabric, pickVariant } from '@/lib/product/helpers'
 import { measurementLayout } from '@/lib/product/measurements'
@@ -76,7 +76,7 @@ export async function productMetadata({ slug, variant: sku }: ProductChoice): Pr
 }
 
 export async function ProductPage({ slug, variant: sku, fabric: fabricCode }: ProductChoice) {
-  const [product, delivery, tree, offers, listing] = await Promise.all([getProductPage(slug), getDeliveryInfo(), getCategories(), getOfferSettings(), getListing()])
+  const [product, delivery, tree, offers, listing, fabricLibrary] = await Promise.all([getProductPage(slug), getDeliveryInfo(), getCategories(), getOfferSettings(), getListing(), getFabricLibrary()])
   if (!product) notFound()
 
   const variant = pickVariant(product.variants, sku ?? undefined)
@@ -207,7 +207,17 @@ export async function ProductPage({ slug, variant: sku, fabric: fabricCode }: Pr
             <Reviews reviews={product.reviews} stats={product.reviewStats} name={name} ask={ask} />
           </div>
         </div>
-        <RelatedRail title="You might also like" products={product.related} />
+        {/* Run 6 recovery: the same cards as the collection pages and the home page. */}
+        <div className="-mx-0 lg:-mx-6">
+          <FeaturedSofas
+            id="related"
+            title="You might also like"
+            className=""
+            products={product.related.map((r) => listing.find((l) => l.slug === r.slug)).filter((l): l is NonNullable<typeof l> => Boolean(l))}
+            fabricCount={fabricLibrary.reduce((n, c) => n + c.fabrics.length, 0)}
+            total={listing.length}
+          />
+        </div>
       </div>
     </article>
   )

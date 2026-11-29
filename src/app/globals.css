@@ -659,3 +659,11 @@ html[data-consent='set'] [data-consent-banner] { display: none; }
   50% { transform: translate3d(14px, 50vh, 0) rotate(120deg); }
   to { transform: translate3d(-8px, 105vh, 0) rotate(240deg); }
 }
+
+/* Run 6: the home page's fabric sample fades in when a swatch is tapped (FabricPicker). */
+@keyframes hw-sample-in {
+  from { opacity: 0; transform: scale(1.03); }
+  to { opacity: 1; transform: none; }
+}
+.hw-sample { animation: hw-sample-in 0.45s var(--ease-out-soft); }
+@media (prefers-reduced-motion: reduce) { .hw-sample { animation: none; } }

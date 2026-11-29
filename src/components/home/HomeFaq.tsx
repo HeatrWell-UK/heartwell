@@ -9,9 +9,9 @@ const HOME_QUESTIONS = ['how-pay', 'when', 'where', 'fabric', 'upstairs', 'chang
 /** "Questions people ask": short answers from the single sources (promises and shop settings). */
 export function HomeFaq({ delivery, fabricCount }: { delivery: DeliveryInfo | null; fabricCount: number }) {
   const all = allFaqItems(faqGroups(delivery, { fabricCount, sampleLimit: null }))
-  const items = HOME_QUESTIONS.flatMap((id) => all.filter((i) => i.id === id)).map((i, n) => ({
+  const items = HOME_QUESTIONS.flatMap((id) => all.filter((i) => i.id === id)).map((i) => ({
     title: i.q,
-    open: n === 0,
+    open: false,
     content: (
       <>
         <p>{i.a}</p>
