@@ -2,13 +2,13 @@ import { CalendarCheckIcon, HandCoinsIcon } from '@phosphor-icons/react/ssr'
 import { AlcoveFloor, Arcade, Medallion } from '@/components/catalogue/Arcade'
 import { ButtonLink } from '@/components/ui/Button'
 import { PROMISES } from '@/config/promises'
-import { formatPrice } from '@/lib/format'
 import type { RangeSummary } from '@/lib/catalogue/listing'
 import type { WelcomeSettings } from '@/lib/offers/welcome'
 import type { EventSettings } from '@/lib/offers/event'
 import { SeasonDecor } from '@/components/season/SeasonDecor'
 import { SeasonHeroPrice } from '@/components/season/SeasonHeroPrice'
 import { HeroOffer } from './HeroOffer'
+import { PayAmount } from '@/components/ui/SeasonPrice'
 
 /**
  * The home hero, revision 4, "the lit gallery" (docs/DESIGN.md). The owner's
@@ -46,7 +46,11 @@ export function Hero({ ranges, windowLabel, welcome, event }: { ranges: RangeSum
 
       <Arcade
         main={{ src: ROOM, alt: ROOM_ALT, sizes: ROOM_SIZES }}
-        side={ranges.slice(0, 4).map((r) => ({ key: r.slug, href: `/ranges/${r.slug}`, image: r.image, title: r.name, detail: `from ${formatPrice(r.price)}` }))}
+        side={ranges.slice(0, 4).map((r) => ({ key: r.slug, href: `/ranges/${r.slug}`, image: r.image, title: r.name, detail: (() => {
+          // Run 6: the price this visitor pays, like every card below (a range's cheapest piece; a footstool keeps its price).
+          const c = r.products.reduce<(typeof r.products)[number] | undefined>((m, p) => (!m || p.price < m.price ? p : m), undefined)
+          return <>from <PayAmount list={c?.price ?? r.price} excluded={c?.offerExcluded ?? false} /></>
+        })() }))}
         sideLabel="Some of our ranges"
         className="mt-6 sm:mt-8 lg:mt-7"
       >
@@ -60,7 +64,7 @@ export function Hero({ ranges, windowLabel, welcome, event }: { ranges: RangeSum
 
       {/* Today, in three facts, under the floor the alcoves stand on. */}
       <div className="hw-floor">
-        <dl className="mx-auto grid max-w-[1200px] grid-cols-1 divide-y divide-white/15 px-5 pb-5 pt-5 sm:grid-cols-3 sm:divide-x sm:divide-y-0 sm:px-4 sm:pb-6 sm:pt-12 lg:px-6 lg:pb-8 lg:pt-14">
+        <dl className="hw-facts mx-auto grid max-w-[1200px] grid-cols-1 divide-y divide-white/15 px-5 pb-5 pt-5 sm:grid-cols-3 sm:divide-x sm:divide-y-0 sm:px-4 sm:pb-6 sm:pt-12 lg:px-6 lg:pb-8 lg:pt-14">
           <div className="flex flex-col gap-1 pb-3.5 sm:pb-0 sm:pr-8">
             <dt className="flex items-center gap-1.5 text-[13px] leading-snug text-on-wine-muted lg:text-[14px]">
               <CalendarCheckIcon aria-hidden="true" size={17} className="shrink-0 text-gold-pale" />
@@ -69,7 +73,7 @@ export function Hero({ ranges, windowLabel, welcome, event }: { ranges: RangeSum
             <dd className="text-[17px] font-semibold leading-snug lg:text-[19px]">{windowLabel ?? `Usually ${PROMISES.delivery.timingShort}`}</dd>
             <dd className="text-[13px] leading-snug text-on-wine-muted lg:text-[14px]">Free to most of mainland Britain</dd>
           </div>
-          <div className="flex flex-col gap-1 py-3.5 sm:px-8 sm:py-0">
+          <div className="flex flex-col gap-1 py-3.5 sm:py-0 sm:pr-8">
             <dt className="flex items-center gap-1.5 text-[13px] leading-snug text-on-wine-muted lg:text-[14px]">
               <HandCoinsIcon aria-hidden="true" size={17} className="shrink-0 text-gold-pale" />
               On delivery

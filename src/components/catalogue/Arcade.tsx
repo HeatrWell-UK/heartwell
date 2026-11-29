@@ -9,7 +9,7 @@ export interface SideAlcove {
   href: string
   image: string | null
   title: string
-  detail: string
+  detail: React.ReactNode
 }
 
 // The photos are square and cropped to each arch (object-fit: cover), so each is shown a little wider than its alcove.

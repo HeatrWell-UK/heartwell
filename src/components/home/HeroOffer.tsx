@@ -8,7 +8,7 @@ import { useWelcome } from '@/components/offer/WelcomeOffer'
 import { useEvent } from '@/components/offer/EventOffer'
 import { windowLeftText, type EventSettings } from '@/lib/offers/event'
 
-const FRAME = 'flex flex-col gap-1 pt-3.5 sm:pl-8 sm:pt-0'
+const FRAME = 'flex flex-col gap-1 pt-3.5 sm:pt-0'
 
 /**
  * The hero's third fact: this visitor's welcome offer and its real time left

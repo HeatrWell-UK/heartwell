@@ -51,27 +51,28 @@ export function DeliveryMap({ delivery }: { delivery: DeliveryInfo | null }) {
         {delivery && <PostcodeCheck delivery={delivery} className="" />}
 
         {a && (
-          <div className="flex flex-col gap-4 border-t border-line pt-7">
-            <h3 className="text-[24px] leading-tight lg:text-[28px]">See them first in {a.locality}</h3>
-            <p className="text-[16px] leading-relaxed text-slate">
+          <div className="hw-velvet relative flex flex-col gap-4 overflow-hidden rounded-[var(--radius-panel)] p-5 text-white shadow-[0_20px_40px_-24px_rgb(20_2_6/0.8)] ring-1 ring-gold-pale/40 lg:p-7">
+            {/* Run 6 recovery: the showroom as its own velvet card, so it reads as a place to visit, not more small print. */}
+            <h3 className="text-gold-lit text-[26px] leading-tight lg:text-[30px]">See them first in {a.locality}</h3>
+            <p className="text-[16px] leading-relaxed text-on-wine">
               Sit on the sofas and feel the fabrics before you choose. Visits are by appointment, so someone is there to show you round.
             </p>
-            <ul className="flex flex-col gap-2.5 text-[16px] leading-snug">
+            <ul className="flex flex-col gap-2.5 text-[16px] leading-snug text-white">
               <li className="flex items-start gap-3">
-                <MapPinIcon aria-hidden="true" size={22} className="mt-px shrink-0 text-velvet" />
+                <MapPinIcon aria-hidden="true" size={22} className="mt-px shrink-0 text-gold-pale" />
                 <address className="font-semibold not-italic">
                   {a.street}, {a.locality}, <span className="whitespace-nowrap">{a.postcode}</span>
                 </address>
               </li>
               <li className="flex items-start gap-3">
-                <ClockIcon aria-hidden="true" size={22} className="mt-px shrink-0 text-velvet" />
+                <ClockIcon aria-hidden="true" size={22} className="mt-px shrink-0 text-gold-pale" />
                 <span>
                   <span className="sr-only">Opening hours: </span>
                   {visitHoursText()}
                 </span>
               </li>
               <li className="flex items-start gap-3">
-                <CalendarCheckIcon aria-hidden="true" size={22} className="mt-px shrink-0 text-velvet" />
+                <CalendarCheckIcon aria-hidden="true" size={22} className="mt-px shrink-0 text-gold-pale" />
                 <span>{visitBookingText()}</span>
               </li>
             </ul>
@@ -79,17 +80,17 @@ export function DeliveryMap({ delivery }: { delivery: DeliveryInfo | null }) {
               <WhatsAppButton
                 message={`Hi Heartwell, I’d like to book a visit to ${a.street}, ${a.locality}. The day and time that suit me: `}
                 context="visit"
-                className={buttonClasses({ variant: 'secondary', block: true, className: 'sm:w-auto' })}
+                className={buttonClasses({ variant: 'onWine', block: true, className: 'sm:w-auto' })}
               >
                 <WhatsAppGlyph />
                 Book a visit on WhatsApp
               </WhatsAppButton>
               <p className="flex flex-wrap gap-x-4 gap-y-2 text-[15px]">
-                <span className="text-slate">Directions:</span>
-                <a href={directionsHref(a)} className="font-semibold">
+                <span className="text-on-wine-muted">Directions:</span>
+                <a href={directionsHref(a)} className="font-semibold text-on-wine-link hover:text-white">
                   Google Maps
                 </a>
-                <a href={appleMapsHref(a)} className="font-semibold">
+                <a href={appleMapsHref(a)} className="font-semibold text-on-wine-link hover:text-white">
                   Apple Maps
                 </a>
               </p>
