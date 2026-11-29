@@ -1,6 +1,6 @@
 'use client'
 
-import { useId, useRef, useState } from 'react'
+import { useId, useRef, useState, useEffect } from 'react'
 import { useBottomCover } from '@/lib/ui/bottom-cover'
 import Link from 'next/link'
 import { Sheet } from '@/components/ui/Sheet'
@@ -12,6 +12,20 @@ export function ConsentBanner({ onChoose }: { onChoose: () => void }) {
   const id = useId()
   const ref = useRef<HTMLElement>(null)
   useBottomCover('consent', ref, true)
+  // Run 6 recovery: pinned bars (Add to basket, Go to checkout, Place order) sit just above the cookie question, never under it.
+  useEffect(() => {
+    const el = ref.current
+    if (!el) return
+    const root = document.documentElement
+    const set = () => root.style.setProperty('--hw-consent-h', `${el.offsetHeight}px`)
+    set()
+    const ro = new ResizeObserver(set)
+    ro.observe(el)
+    return () => {
+      ro.disconnect()
+      root.style.removeProperty('--hw-consent-h')
+    }
+  }, [])
   return (
     <section
       ref={ref}

@@ -204,7 +204,9 @@ html { scroll-padding-bottom: calc(var(--hw-cover-bottom, 0px) + 80px); }
 body { padding-bottom: var(--hw-cover-bottom, 0px); }
 
 /* The product page's buy bar carries WhatsApp, so the floating button steps aside there (from the first paint). */
-#page:has([data-buy-bar]) [data-floating-whatsapp] { display: none; }
+#page:has([data-buy-bar='']) [data-floating-whatsapp] { display: none; }
+/* Run 6 recovery: the basket's and checkout's bars are for phones; on laptops the floating WhatsApp button stays. */
+@media (max-width: 1023px) { #page:has([data-buy-bar='mobile']) [data-floating-whatsapp] { display: none; } }
 
 /* A stored cookie choice hides the server-drawn banner before the first paint (consentFlagScript). */
 html[data-consent='set'] [data-consent-banner] { display: none; }

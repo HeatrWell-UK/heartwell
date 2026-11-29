@@ -239,7 +239,7 @@ export function BasketView({ offers }: { offers: ShopOffers }) {
       </div>
       {/* Run 6 recovery: the way to checkout stays in reach on phones (hidden while the real button is on screen). */}
       {canCheckout && (
-        <div ref={checkoutBar} data-buy-bar="" className="fixed inset-x-0 bottom-0 z-40 flex items-center gap-3 border-t border-line bg-white px-4 pb-[calc(10px+env(safe-area-inset-bottom))] pt-2.5 shadow-[0_-8px_24px_rgb(34_23_26/0.1)] lg:hidden">
+        <div ref={checkoutBar} data-buy-bar="mobile" style={{ bottom: 'var(--hw-consent-h, 0px)' }} className="fixed inset-x-0 bottom-0 z-40 flex items-center gap-3 border-t border-line bg-white px-4 pb-[calc(10px+env(safe-area-inset-bottom))] pt-2.5 shadow-[0_-8px_24px_rgb(34_23_26/0.1)] lg:hidden">
           <span className="flex shrink-0 flex-col leading-tight">
             <span className="text-[11px] text-slate">To pay on delivery</span>
             <span className="font-display text-[20px] text-ink">{formatPrice(toPay)}</span>

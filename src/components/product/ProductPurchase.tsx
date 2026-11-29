@@ -3,7 +3,6 @@
 import { journey } from '@/lib/journey/browser'
 import Link from 'next/link'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { Badge } from '@/components/ui/Badge'
 import { Price } from '@/components/ui/Price'
 import { PayAmount, SeasonPrice } from '@/components/ui/SeasonPrice'
 import { buttonClasses } from '@/components/ui/Button'
@@ -210,7 +209,9 @@ export function ProductPurchase({
   const pageUrl = `${SITE_URL}${productHref(p.slug, variant?.sku, fabric?.fabric.code)}`
   const waMessage = `Hi Heartwell, I have a question about the ${p.title} (${option}): ${pageUrl}`
 
-  const availabilityLine = [
+  // Run 6 recovery: how it's made, then what it comes in, in one line (the badges said the first part on their own).
+  const madeLine = p.madeToOrder && p.madeInUk ? 'Made to order in the UK. ' : p.madeToOrder ? 'Made to order. ' : p.madeInUk ? 'Made in the UK. ' : 'Ready made. '
+  const availabilityLine = madeLine + [
     sizes.length > 1 ? `Available in ${sizes.length} sizes` : 'Available',
     p.madeToOrder && fabricCount > 0 ? `${fabricCount} fabrics` : null,
     p.variants.length > 1 ? `${p.variants.length} colours` : p.variants[0]?.colourName ? `${p.variants[0].colourName} as shown` : null,
@@ -300,12 +301,6 @@ export function ProductPurchase({
             {showWelcome && <WelcomePanel state={welcome} amount={welcomeAmount} hours={offers.welcome.hours} noun={noun} />}
           </div>
 
-          {(p.madeToOrder || p.madeInUk) && (
-            <div className="flex flex-wrap gap-2 pt-5">
-              {p.madeToOrder && <Badge>Made to order</Badge>}
-              {p.madeInUk && <Badge>Made in the UK</Badge>}
-            </div>
-          )}
 
           {sizes.length > 0 && (
             <nav aria-label={p.range?.axis1Name ?? 'Size'} className="flex flex-col gap-3 pt-5">

@@ -20,7 +20,6 @@ import {
   eventPhase,
   offerWords,
   todayIsoLondon,
-  windowLeftText,
   windowState,
   type EventCopy,
   type EventPhase,
@@ -98,7 +97,7 @@ export function EventPanel({ state, amount, noun, className }: { state: EventSta
           {formatPrice(amount)} off this {noun}
         </strong>
         <span className="text-[13px] text-slate">
-          {state.copy.note} This 14-day window has {windowLeftText(state.window.ends)} left and renews on your next visit, until {state.lastDay}.
+          {state.copy.title}, taken off automatically until {state.lastDay}.
         </span>
       </p>
     </section>
@@ -132,7 +131,7 @@ export function EventNote({ state, units, className, compact = false }: { state:
           <span aria-hidden="true" className="text-gold-dark transition-transform group-open:rotate-45">+</span>
         </summary>
         <p className="mt-1.5 pl-[26px] text-slate">
-          Code {state.copy.code} is already applied. One offer per piece; footstools aren’t included. This 14-day window has {windowLeftText(state.window.ends)} left and renews on your next visit, until {state.lastDay}.
+          Code {state.copy.code} is already applied. One offer per piece; footstools aren’t included. Until {state.lastDay}.
         </p>
       </details>
     )
@@ -145,7 +144,7 @@ export function EventNote({ state, units, className, compact = false }: { state:
         </strong>
         <span className="text-slate">
           {units > 0
-            ? `${units} ${units === 1 ? 'piece qualifies' : 'pieces qualify'}, taken off your total (code ${state.copy.code} is already applied). One offer per piece; footstools aren’t included. This 14-day window has ${windowLeftText(state.window.ends)} left and renews on your next visit, until ${state.lastDay}.`
+            ? `${units} ${units === 1 ? 'piece qualifies' : 'pieces qualify'}, taken off your total (code ${state.copy.code} is already applied). One offer per piece; footstools aren’t included. Until ${state.lastDay}.`
             : `Sofas and chairs in your basket get it automatically, until ${state.lastDay}.`}
         </span>
       </span>

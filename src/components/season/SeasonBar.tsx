@@ -52,7 +52,7 @@ export function SeasonBar({ settings, fallback, fallbackShort }: { settings: Eve
     ? [
         { long: state.copy.band, short: state.copy.bandShort, href: state.copy.href },
         ...(state.window.kind === 'live'
-          ? [{ long: `Your current 14-day window: ${windowLeftText(state.window.ends)} left. It renews on your next visit, until ${state.lastDay}.`, short: `Your window: ${windowLeftText(state.window.ends)} left` }]
+          ? [{ long: `Your offer window: ${windowLeftText(state.window.ends)} left.`, short: `Your window: ${windowLeftText(state.window.ends)} left` }]
           : []),
         { long: `No code needed: ${state.copy.code} is applied for you. One offer per piece.`, short: `${state.copy.code} applied for you` },
         { long: fallback, short: fallbackShort },
