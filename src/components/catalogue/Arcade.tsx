@@ -84,18 +84,20 @@ export function Arcade({
  * figures are set smaller, so they stay inside it. `small` for the product
  * page's photo, where it sits on the floor at the alcove's foot.
  */
-export function Medallion({ label, value, small = false }: { label: string; value: string; small?: boolean }) {
+export function Medallion({ label, value, small = false }: { label: string; value: React.ReactNode; small?: boolean }) {
   // Words ("Pay on delivery") wrap to two lines inside the coin; a figure stays on one.
-  const words = value.length > 8
+  // A price node (Run 6: the visitor's own price) is sized like a four-figure price.
+  const len = typeof value === 'string' ? value.length : 4
+  const words = len > 8
   const size = words
     ? small
       ? 'text-[15px] lg:text-[18px]'
       : 'text-[19px] lg:text-[22px]'
     : small
       ? 'text-[30px] lg:text-[36px]'
-      : value.length <= 2
+      : len <= 2
         ? 'text-[44px] lg:text-[52px]'
-        : value.length <= 4
+        : len <= 4
           ? 'text-[34px] lg:text-[40px]'
           : 'text-[27px] lg:text-[32px]'
   return (

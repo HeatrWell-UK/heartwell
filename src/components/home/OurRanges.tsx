@@ -7,7 +7,7 @@ import type { RangeSummary } from '@/lib/catalogue/listing'
  * (the next card peeks in, so it's clear there's more), a grid on desktops.
  * Featured is the owner's choice in the catalogue; nothing here claims sales.
  */
-export function OurRanges({ ranges, total }: { ranges: RangeSummary[]; total: number }) {
+export function OurRanges({ ranges, total, fabricCount }: { ranges: RangeSummary[]; total: number; fabricCount?: number }) {
   if (ranges.length === 0) return null
   return (
     <section aria-labelledby="ranges" className="mx-auto flex max-w-[1200px] flex-col gap-6 pt-14 lg:gap-8 lg:px-6 lg:pt-24">
@@ -32,6 +32,7 @@ export function OurRanges({ ranges, total }: { ranges: RangeSummary[]; total: nu
             <RangeCard
               range={r}
               reveal
+              fabricCount={fabricCount}
               photoClassName={i === 0 ? 'lg:aspect-[5/6] lg:[--arch-v:41.667%]' : undefined}
               sizes={
                 i === 0

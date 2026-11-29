@@ -6,6 +6,7 @@ import { OurRanges } from '@/components/home/OurRanges'
 import { FabricStory } from '@/components/home/FabricStory'
 import { DeliveryMap } from '@/components/home/DeliveryMap'
 import { HomeFaq } from '@/components/home/HomeFaq'
+import { FeaturedSofas, pickFeatured } from '@/components/home/FeaturedSofas'
 import { getCategories, getFabricLibrary, getListing, rangesFrom } from '@/lib/catalogue/listing'
 import { homeRanges } from '@/lib/home/picks'
 import { SUPABASE_CONFIGURED } from '@/lib/supabase/config'
@@ -44,8 +45,9 @@ export default async function HomePage() {
       <Hero ranges={homeRanges(ranges, 4)} windowLabel={windowLabel} welcome={offers.welcome} event={offers.event} />
       {/* Run 6: shopping first (shapes), then how paying works (Run 5 audit: payment came before any shopping choice). */}
       {sofas && <ShopByShape tree={tree} department={sofas} listing={listing} />}
+      <FeaturedSofas products={pickFeatured(listing)} fabricCount={fabricCount} total={listing.length} />
       <HowPayingWorks windowLabel={windowLabel} />
-      <OurRanges ranges={homeRanges(ranges, 9)} total={ranges.length} />
+      <OurRanges ranges={homeRanges(ranges, 9)} total={ranges.length} fabricCount={fabricCount} />
       <FabricStory collections={fabrics} />
       <DeliveryMap delivery={delivery} />
       <HomeFaq delivery={delivery} fabricCount={fabricCount} />

@@ -7,7 +7,8 @@ import { AlcoveFloor, Arcade, Medallion } from '@/components/catalogue/Arcade'
 import { RangeCard, rangeSizeCount } from '@/components/catalogue/RangeCard'
 import { ScalePlan } from '@/components/catalogue/ScalePlan'
 import { buttonClasses } from '@/components/ui/Button'
-import { Price } from '@/components/ui/Price'
+import Image from 'next/image'
+import { PayAmount } from '@/components/ui/SeasonPrice'
 import { WhatsAppButton } from '@/components/ui/WhatsAppButton'
 import { WhatsAppGlyph } from '@/components/ui/WhatsAppGlyph'
 import { WhatsAppTopic } from '@/components/whatsapp/WhatsAppTopic'
@@ -76,6 +77,9 @@ export default async function RangePage({ params }: Props) {
 
   const fabricCount = fabrics.reduce((n, c) => n + c.fabrics.length, 0)
   const sizes = rangeSizes(range.products)
+  // Run 6: each size's own photo and offer status, from the listing.
+  const bySlug = new Map(range.products.map((p) => [p.slug, p]))
+  const cheapest = range.products.reduce<(typeof range.products)[number] | undefined>((m, p) => (!m || p.price < m.price ? p : m), undefined)
   const styles = [...new Set(sizes.flatMap((s) => s.options.map((o) => o.style)).filter((v): v is string => Boolean(v)))]
   const frame = planFrame(sizes.map((s) => s.plan))
   const others = homeRanges(
@@ -121,7 +125,7 @@ export default async function RangePage({ params }: Props) {
           square
           className="mt-6 sm:mt-8 lg:mt-7"
         >
-          <Medallion label="from" value={formatPrice(range.price)} />
+          <Medallion label="from" value={<PayAmount list={cheapest?.price ?? range.price} excluded={cheapest?.offerExcluded ?? false} />} />
           <AlcoveFloor>
             <a href="#sizes" className={buttonClasses({ className: 'px-9 shadow-[0_10px_24px_-10px_rgb(40_8_14/0.8)]' })}>
               Choose a size
@@ -159,7 +163,7 @@ export default async function RangePage({ params }: Props) {
       <section id="sizes" aria-labelledby="sizes-title" className="mx-auto flex max-w-[1200px] scroll-mt-4 flex-col gap-6 px-4 pt-14 lg:gap-8 lg:px-6 lg:pt-24">
         <div className="flex flex-col gap-2">
           <h2 id="sizes-title" className="text-[30px] leading-tight lg:text-[42px]">
-            {sizes.length === 1 ? 'The size, drawn to scale' : 'Every size, drawn to scale'}
+            {sizes.length === 1 ? 'The size' : 'Choose your size'}
           </h2>
           <p className="max-w-[40rem] text-[16px] leading-relaxed text-slate lg:text-[17px]">
             {sizes.length === 1 ? 'Seen from above, with its measurements.' : 'Seen from above and drawn to the same scale, so you can compare them.'}
@@ -169,10 +173,10 @@ export default async function RangePage({ params }: Props) {
                 : ' Some sizes come with a choice of back.')}
           </p>
         </div>
-        <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 lg:gap-5">
+        <ul className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 lg:grid-cols-4 lg:gap-5">
           {sizes.map((s) => (
             <li key={s.key}>
-              <SizeCard size={s} frame={frame} />
+              <SizeCard size={s} frame={frame} product={bySlug.get(s.options[0]!.slug)} excluded={(slug) => bySlug.get(slug)?.offerExcluded ?? false} />
             </li>
           ))}
         </ul>
@@ -203,55 +207,83 @@ export default async function RangePage({ params }: Props) {
 }
 
 /**
- * One size: its plan on a stone ground, its name and measurement, and a link
- * to each back style with its price. With one style the whole card is the link.
+ * One size (Run 6, after Loaf's product cards): the photo of that size in its
+ * arch with its plan drawn to scale beside its measurements, then each back
+ * style with the price this visitor pays (list price struck through or
+ * labelled by SeasonPrice on the product page itself). With one style the
+ * whole card is the link.
  */
-function SizeCard({ size: s, frame }: { size: RangeSize; frame: { w: number; d: number } | null }) {
+function SizeCard({
+  size: s,
+  frame,
+  product,
+  excluded,
+}: {
+  size: RangeSize
+  frame: { w: number; d: number } | null
+  product?: { image: string | null; imageAlt: string }
+  excluded: (slug: string) => boolean
+}) {
   const single = s.options.length === 1 ? s.options[0]! : null
   const summary = s.plan ? planSummary(s.plan) : null
-  const plan = (
-    <span className="flex min-h-24 items-end justify-center rounded-[14px] bg-stone px-2.5 py-3">
-      {s.plan && frame ? (
-        <ScalePlan layout={s.plan} frame={frame} seats={s.seats} />
-      ) : (
-        <span className="self-center text-[13px] text-slate">Measurements on its page</span>
-      )}
+  const card = 'flex h-full flex-col overflow-hidden rounded-[var(--radius-card)] bg-white text-ink ring-1 ring-line-soft'
+  const top = (
+    <span className="block bg-gold-cream-tint px-2.5 pt-2.5">
+      <span className="hw-niche hw-niche-square bg-stone">
+        {product?.image && <Image src={product.image} alt={product.imageAlt} fill sizes="(min-width: 1200px) 280px, (min-width: 420px) 46vw, 92vw" className="object-cover" />}
+      </span>
     </span>
   )
   const heading = (
-    <span className="flex flex-col gap-0.5">
-      <span className="text-[16px] font-semibold leading-snug text-ink">{s.label}</span>
-      {summary && <span className="text-[14px] text-slate">{summary}</span>}
+    <span className="flex items-end justify-between gap-3 px-3.5 pt-3">
+      <span className="flex min-w-0 flex-col gap-0.5">
+        <span className="font-display text-[21px] leading-tight text-ink">{s.label}</span>
+        {summary && <span className="text-[14px] text-slate">{summary}</span>}
+      </span>
+      {s.plan && frame && (
+        <span aria-hidden="true" className="flex w-16 shrink-0 items-end justify-end pb-0.5">
+          <ScalePlan layout={s.plan} frame={frame} seats={s.seats} />
+        </span>
+      )}
     </span>
   )
-
   if (single) {
     return (
-      <Link href={`/products/${single.slug}`} className="group flex h-full flex-col gap-3 text-ink no-underline hover:text-ink">
-        {plan}
+      <Link href={`/products/${single.slug}`} className={`group ${card} no-underline transition-[box-shadow,translate] duration-300 hover:-translate-y-0.5 hover:text-ink hover:shadow-[0_14px_30px_-18px_rgb(58_10_18/0.45)]`}>
+        {top}
         {heading}
-        <span className="flex items-baseline gap-1.5">
-          {single.from && <span className="text-[13px] text-slate">from</span>}
-          <Price amount={single.price} className="text-[19px] group-hover:text-velvet" />
+        <span className="mt-auto flex items-baseline justify-between gap-1.5 px-3.5 pb-3.5 pt-3">
+          <span className="flex items-baseline gap-1.5">
+            {single.from && <span className="text-[13px] text-slate">from</span>}
+            <span className="font-display text-[21px] group-hover:text-velvet">
+              <PayAmount list={single.price} excluded={excluded(single.slug)} />
+            </span>
+          </span>
+          <span className="flex items-center gap-1 text-[14px] font-semibold text-velvet">
+            Choose
+            <CaretRightIcon aria-hidden="true" size={14} />
+          </span>
         </span>
       </Link>
     )
   }
   return (
-    <div className="flex h-full flex-col gap-3">
-      {plan}
+    <div className={card}>
+      {top}
       {heading}
-      <ul className="flex flex-col border-t border-line-soft">
+      <ul className="mt-2 flex flex-col border-t border-line-soft px-3.5">
         {s.options.map((o) => (
-          <li key={o.slug} className="border-b border-line-soft">
-            <Link href={`/products/${o.slug}`} className="group flex min-h-11 items-center justify-between gap-2 text-ink no-underline hover:text-velvet">
-              <span className="text-[14px] leading-tight">
+          <li key={o.slug} className="border-b border-line-soft last:border-b-0">
+            <Link href={`/products/${o.slug}`} className="group flex min-h-12 items-center justify-between gap-2 text-ink no-underline hover:text-velvet">
+              <span className="text-[15px] leading-tight">
                 {o.style}
                 <span className="sr-only">, {s.label.toLowerCase()}</span>
               </span>
               <span className="flex items-center gap-1">
                 {o.from && <span className="text-[12px] text-slate">from</span>}
-                <Price amount={o.price} className="text-[17px] group-hover:text-velvet" />
+                <span className="font-display text-[19px] group-hover:text-velvet">
+                  <PayAmount list={o.price} excluded={excluded(o.slug)} />
+                </span>
                 <CaretRightIcon aria-hidden="true" size={14} className="text-slate" />
               </span>
             </Link>
