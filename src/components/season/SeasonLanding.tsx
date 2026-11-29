@@ -1,11 +1,13 @@
 import Link from 'next/link'
 import { ProductGrid } from '@/components/catalogue/ProductTile'
 import { RangeCard } from '@/components/catalogue/RangeCard'
+import { buttonClasses } from '@/components/ui/Button'
 import { SaleHeading } from '@/components/offer/SaleHeading'
 import { PROMISES } from '@/config/promises'
 import { rangesFrom } from '@/lib/catalogue/listing'
 import { formatPrice } from '@/lib/format'
-import { eventLastDay, offerWords } from '@/lib/offers/event'
+import { eventLastDay, eventPhase, offerWords } from '@/lib/offers/event'
+import { SeasonPhoto } from './SeasonPhoto'
 import { getSeasonProducts } from '@/lib/offers/eligible'
 import { getOfferSettings } from '@/lib/offers/server'
 
@@ -27,8 +29,29 @@ export async function SeasonLanding({ variant }: { variant: 'christmas' | 'new-y
       <header className="bg-wine text-white">
         <div className="mx-auto flex max-w-[1200px] flex-col gap-4 px-4 py-10 lg:px-6 lg:py-14">
           <SaleHeading event={event} count={products.length} title={title} />
+          {/* Run 6 recovery: a real sofa and the way in on the first screen; the terms just below, all still here. */}
+          {variant !== 'sale' && (
+            <div className="flex flex-col gap-4">
+              <div className="overflow-hidden rounded-[var(--radius-card)] shadow-[0_18px_40px_-20px_rgb(20_2_6/0.7)] ring-1 ring-gold-pale/40">
+                <SeasonPhoto christmas={eventPhase(event) === 'christmas'} />
+              </div>
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+                <Link href="#ranges" className={buttonClasses({ variant: 'gold', className: 'px-8' })}>
+                  Shop the {variant === 'christmas' ? 'Christmas' : 'New Year'} event
+                </Link>
+                <Link href="/sale" className="text-[15px] font-semibold text-on-wine-link underline hover:text-white">
+                  Every sofa and chair in the offer, by price
+                </Link>
+              </div>
+            </div>
+          )}
           {on && (
-            <dl className="grid max-w-[44rem] gap-x-6 gap-y-2 text-[15px] leading-snug text-on-wine sm:grid-cols-[auto_1fr]">
+            <details className="group max-w-[44rem] rounded-[var(--radius-card)] bg-white/5 px-4 py-3 ring-1 ring-white/15 lg:open:bg-transparent" open={variant === 'sale'}>
+              <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 text-[16px] font-semibold text-white [&::-webkit-details-marker]:hidden">
+                How the offer works
+                <span aria-hidden="true" className="text-gold-light transition-transform group-open:rotate-45">+</span>
+              </summary>
+            <dl className="mt-2 grid max-w-[44rem] gap-x-6 gap-y-2 text-[15px] leading-snug text-on-wine sm:grid-cols-[auto_1fr]">
               <dt className="font-semibold text-white">Code</dt>
               <dd>
                 <strong className="tracking-wider text-gold-light">{variant === 'sale' ? 'CHRISTMAS or NEWYEAR' : code}</strong>, applied for you automatically. Codes
@@ -48,6 +71,7 @@ export async function SeasonLanding({ variant }: { variant: 'christmas' | 'new-y
                 </Link>
               </dd>
             </dl>
+            </details>
           )}
         </div>
       </header>
@@ -65,11 +89,13 @@ export async function SeasonLanding({ variant }: { variant: 'christmas' | 'new-y
           )
         ) : (
           <>
-            <h2 className="text-[28px] leading-tight lg:text-[36px]">Every range is in the offer</h2>
-            <ul className="grid grid-cols-1 gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
+            <h2 id="ranges" className="scroll-mt-16 text-[28px] leading-tight lg:text-[36px]">
+              Every range is in the offer
+            </h2>
+            <ul className="grid grid-cols-2 gap-x-2.5 gap-y-3 sm:gap-4 lg:grid-cols-3 lg:gap-6">
               {ranges.map((r, i) => (
                 <li key={r.slug}>
-                  <RangeCard range={r} eager={i < 3} sizes="(min-width: 1200px) 384px, (min-width: 1024px) 31vw, (min-width: 640px) 46vw, 92vw" />
+                  <RangeCard range={r} eager={i < 2} sizes="(min-width: 1200px) 384px, (min-width: 1024px) 31vw, 47vw" />
                 </li>
               ))}
             </ul>
