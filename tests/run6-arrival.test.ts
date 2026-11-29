@@ -21,7 +21,7 @@ Object.assign(globalThis, {
 })
 
 const browser = await import('@/lib/tracking/browser')
-const consent = (c: typeof ACCEPT_ALL) => (env.cookie = `${CONSENT_COOKIE}=${encodeURIComponent(serialiseConsent({ ...c, at: Date.now() }))}`)
+const consent = (c: typeof ACCEPT_ALL) => (env.cookie = `${CONSENT_COOKIE}=${encodeURIComponent(serialiseConsent(c))}`)
 
 describe('arrival held in memory until consent (Run 6)', () => {
   beforeEach(() => {

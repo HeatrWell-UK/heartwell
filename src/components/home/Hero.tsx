@@ -60,15 +60,16 @@ export function Hero({ ranges, windowLabel, welcome, event }: { ranges: RangeSum
 
       {/* Today, in three facts, under the floor the alcoves stand on. */}
       <div className="hw-floor">
-        <dl className="mx-auto grid max-w-[1200px] grid-cols-2 gap-x-4 gap-y-4 px-4 pb-6 pt-6 sm:grid-cols-3 sm:gap-x-8 sm:pt-12 lg:px-6 lg:pb-8 lg:pt-14">
-          <div className="flex flex-col gap-1">
+        <dl className="mx-auto grid max-w-[1200px] grid-cols-1 divide-y divide-white/15 px-5 pb-5 pt-5 sm:grid-cols-3 sm:divide-x sm:divide-y-0 sm:px-4 sm:pb-6 sm:pt-12 lg:px-6 lg:pb-8 lg:pt-14">
+          <div className="flex flex-col gap-1 pb-3.5 sm:pb-0 sm:pr-8">
             <dt className="flex items-center gap-1.5 text-[13px] leading-snug text-on-wine-muted lg:text-[14px]">
               <CalendarCheckIcon aria-hidden="true" size={17} className="shrink-0 text-gold-pale" />
               {windowLabel ? 'Order today, at your door' : 'Delivery'}
             </dt>
             <dd className="text-[17px] font-semibold leading-snug lg:text-[19px]">{windowLabel ?? `Usually ${PROMISES.delivery.timingShort}`}</dd>
+            <dd className="text-[13px] leading-snug text-on-wine-muted lg:text-[14px]">Free to most of mainland Britain</dd>
           </div>
-          <div className="flex flex-col gap-1 border-l border-white/15 pl-4 sm:pl-8">
+          <div className="flex flex-col gap-1 py-3.5 sm:px-8 sm:py-0">
             <dt className="flex items-center gap-1.5 text-[13px] leading-snug text-on-wine-muted lg:text-[14px]">
               <HandCoinsIcon aria-hidden="true" size={17} className="shrink-0 text-gold-pale" />
               On delivery

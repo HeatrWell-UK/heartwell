@@ -24,7 +24,7 @@ export function DeliveryMap({ delivery }: { delivery: DeliveryInfo | null }) {
   return (
     <section
       aria-labelledby="delivery"
-      className="mx-auto grid max-w-[1200px] gap-8 px-4 pt-14 lg:grid-cols-[5fr_6fr] lg:grid-rows-[auto_1fr] lg:gap-x-16 lg:gap-y-8 lg:px-6 lg:pt-24"
+      className="mx-auto grid max-w-[1200px] grid-cols-[minmax(0,1fr)] gap-8 px-4 pt-14 lg:grid-cols-[5fr_6fr] lg:grid-rows-[auto_1fr] lg:gap-x-16 lg:gap-y-8 lg:px-6 lg:pt-24"
     >
       <div className="flex flex-col gap-3 lg:col-start-2 lg:row-start-1">
         <h2 id="delivery" className="text-[30px] leading-tight lg:text-[42px]">

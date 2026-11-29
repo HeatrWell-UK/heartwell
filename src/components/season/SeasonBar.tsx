@@ -7,7 +7,7 @@
 // with reduced motion it doesn't rotate by itself and the arrows step through.
 // One line at every width down to 320 px, in the shorter form on phones.
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { CaretLeftIcon, CaretRightIcon, PauseIcon, PlayIcon, XIcon } from '@phosphor-icons/react'
 import Link from 'next/link'
 import { useEvent } from '@/components/offer/EventOffer'
@@ -29,6 +29,24 @@ export function SeasonBar({ settings, fallback, fallbackShort }: { settings: Eve
   const closed = usePref('session', BAR_KEY) === 'closed'
   const [index, setIndex] = useState(0)
   const [paused, setPaused] = useState(false)
+  // Run 6: its height, so other sticky bars (the catalogue's Filter and Sort) sit just under it, not behind it.
+  const barRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const el = barRef.current
+    const root = document.documentElement
+    if (!el) {
+      root.style.removeProperty('--hw-bar-h')
+      return
+    }
+    const set = () => root.style.setProperty('--hw-bar-h', `${el.offsetHeight}px`)
+    set()
+    const ro = new ResizeObserver(set)
+    ro.observe(el)
+    return () => {
+      ro.disconnect()
+      root.style.removeProperty('--hw-bar-h')
+    }
+  })
 
   const lines: Line[] = state
     ? [
@@ -60,7 +78,7 @@ export function SeasonBar({ settings, fallback, fallbackShort }: { settings: Eve
   )
 
   return (
-    <div role="region" aria-label="Offers and delivery" className="border-gold-rule sticky top-0 z-40 bg-wine text-[13px] font-medium text-white">
+    <div ref={barRef} role="region" aria-label="Offers and delivery" className="border-gold-rule sticky top-0 z-40 bg-wine text-[13px] font-medium text-white">
       <div className="mx-auto flex max-w-[1200px] items-center gap-0.5 px-1 py-1 sm:px-4">
         {lines.length > 1 && (
           <button type="button" onClick={() => step(-1)} className={`${control} max-[359px]:hidden`} aria-label="Previous message">

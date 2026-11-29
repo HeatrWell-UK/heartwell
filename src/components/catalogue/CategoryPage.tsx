@@ -115,7 +115,7 @@ export async function CategoryPage({ params }: CategoryRouteProps) {
       <div className="mx-auto flex max-w-[1200px] flex-col gap-5 px-4 pt-5 lg:gap-7 lg:px-6 lg:pt-8">
         <ShapeRail tree={tree} node={node} />
 
-        <CategoryListing products={forGrid} path={path} noun={noun} />
+        <CategoryListing products={forGrid} path={path} noun={noun} fabricCount={fabrics.reduce((n, c) => n + c.fabrics.length, 0)} />
 
         {(more.length > 0 || intro) && (
           <section aria-labelledby="about-category" className={`mt-8 max-w-[46rem] border-t border-line pt-8 ${more.length === 0 ? 'lg:hidden' : ''}`}>

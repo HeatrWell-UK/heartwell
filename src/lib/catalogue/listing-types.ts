@@ -21,6 +21,10 @@ export interface ListingProduct {
   price: number
   /** The from-price before a deal (products.was_price), when it's on one. */
   wasPrice: number | null
+  /** Run 6: the list price may be struck through beside the season's price (public.price_reference_slugs). */
+  referenceOk: boolean
+  /** Left out of every offer (offer_product_tiers EXCLUDED: the Sims Footstool). */
+  offerExcluded: boolean
   widthCm: number | null
   /** Front to back, and height, in centimetres (for range pages' measurement answers). */
   depthCm: number | null

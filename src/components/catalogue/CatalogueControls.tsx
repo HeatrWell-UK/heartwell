@@ -39,7 +39,7 @@ export function CatalogueControls(props: Props) {
   return (
     <div className="contents lg:flex lg:flex-col lg:gap-3">
       {/* On phones the bar stays at the top of the screen while the sofas scroll under it. */}
-      <div className="sticky top-0 z-20 -mx-4 flex items-center justify-between gap-3 border-b border-line-soft bg-white/95 px-4 py-2 backdrop-blur-sm lg:static lg:mx-0 lg:border-0 lg:bg-transparent lg:p-0 lg:backdrop-blur-none">
+      <div className="sticky top-[var(--hw-bar-h,0px)] z-20 -mx-4 flex items-center justify-between gap-3 border-b border-line-soft bg-white/95 px-4 py-2 backdrop-blur-sm lg:static lg:mx-0 lg:border-0 lg:bg-transparent lg:p-0 lg:backdrop-blur-none">
         <button
           type="button"
           onClick={() => setOpen(true)}

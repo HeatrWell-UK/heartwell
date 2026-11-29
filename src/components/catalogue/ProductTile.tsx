@@ -2,6 +2,7 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { ImageIcon } from '@phosphor-icons/react/ssr'
 import { Price } from '@/components/ui/Price'
+import { SeasonPrice } from '@/components/ui/SeasonPrice'
 import { WhenNear } from '@/components/ui/WhenNear'
 import { SaveButton } from '@/components/product/SaveButton'
 import type { ListingProduct } from '@/lib/catalogue/listing-types'
@@ -30,19 +31,28 @@ function badgeFor(p: ListingProduct): string | null {
 }
 
 /**
- * A product in a grid: photo in an arch like the home page's alcoves, with a
- * badge on its floor and the save heart beside its shoulder, the range's
- * name with the size underneath (said once), the price it starts from and its
- * colours. A piece on a deal shows its was-price struck through, and the
- * percentage off is its one label. `eager` for the first row, so the page's
- * main images load first; photos further down wait until they're near.
+ * A product in a grid (Run 6 recovery, after Loaf's product cards, in
+ * Heartwell's own look): the owner's photo in its arch, the save heart on its
+ * shoulder, then a card that answers what a shopper scans for: the range, the
+ * size and the colour shown, what THEY pay (SeasonPrice: the season's price
+ * when their window is live, the list price struck through only where it was
+ * a genuine earlier price), and the real colours with how many there are.
+ * How it's supplied (electric recliner, ready made) sits in the card, not on
+ * the photo. `eager` for the first row; photos further down wait until near.
  */
-export function ProductTile({ product: p, eager = false, defer = false }: { product: ListingProduct; eager?: boolean; defer?: boolean }) {
+export function ProductTile({ product: p, eager = false, defer = false, fabricCount }: { product: ListingProduct; eager?: boolean; defer?: boolean; fabricCount?: number }) {
   const deal = dealFor(p.price, p.wasPrice)
   const badge = deal ? dealLabel(deal, formatPrice) : badgeFor(p)
   const size = sizeLine(p)
   // "Ashton" over "3+2 seater, high back" rather than "Ashton 3+2 Seater High Back" over the same words again.
   const name = p.rangeName && size ? p.rangeName : p.title
+  const lead = p.colours[0]?.name ?? null
+  const choice =
+    p.madeToOrder && fabricCount
+      ? `${fabricCount} fabrics`
+      : p.colours.length > 1
+        ? `${p.colours.length} colours`
+        : null
   const image = p.image && (
     <Image
       src={p.image}
@@ -50,74 +60,74 @@ export function ProductTile({ product: p, eager = false, defer = false }: { prod
       fill
       loading={eager ? 'eager' : undefined}
       fetchPriority={eager ? 'high' : undefined}
-      sizes="(min-width: 1200px) 280px, (min-width: 1024px) 23vw, (min-width: 640px) 31vw, 47vw"
+      sizes="(min-width: 1200px) 290px, (min-width: 1024px) 23vw, (min-width: 640px) 31vw, 47vw"
       className="object-cover"
     />
   )
   return (
-    <div className="relative flex flex-col gap-2">
-      <Link href={`/products/${p.slug}`} className="group flex flex-col gap-2 text-ink no-underline hover:text-ink">
-        <span className="hw-niche hw-niche-square bg-stone">
-          {image ? (
-            defer ? (
-              <WhenNear className="absolute inset-0">{image}</WhenNear>
+    <div className="hw-card group/card relative flex h-full flex-col overflow-hidden rounded-[var(--radius-card)] bg-white ring-1 ring-line-soft transition-[box-shadow,translate] duration-300 hover:-translate-y-0.5 hover:shadow-[0_14px_30px_-18px_rgb(58_10_18/0.45)]">
+      <Link href={`/products/${p.slug}`} className="group flex flex-1 flex-col text-ink no-underline hover:text-ink">
+        <span className="block bg-gold-cream-tint px-2.5 pt-2.5 sm:px-3 sm:pt-3">
+          <span className="hw-niche hw-niche-square bg-stone">
+            {image ? (
+              defer ? (
+                <WhenNear className="absolute inset-0">{image}</WhenNear>
+              ) : (
+                image
+              )
             ) : (
-              image
-            )
-          ) : (
-            <span className="flex h-full flex-col items-center justify-center gap-1 text-[13px] text-slate">
-              <ImageIcon aria-hidden="true" size={28} />
-              Photo coming soon
-            </span>
-          )}
-          {badge && (
-            <span
-              className={cn(
-                'absolute bottom-2.5 left-2.5 rounded-full px-2.5 py-1 text-[12px] font-semibold leading-none shadow-sm',
-                deal ? 'bg-gold-pale text-wine' : 'bg-white/95 text-velvet',
-              )}
-            >
-              {badge}
-            </span>
-          )}
+              <span className="flex h-full flex-col items-center justify-center gap-1 text-[13px] text-slate">
+                <ImageIcon aria-hidden="true" size={28} />
+                Photo coming soon
+              </span>
+            )}
+          </span>
         </span>
-        <span className="flex flex-col gap-0.5 pt-0.5">
-          <span className="font-display text-[20px] leading-[1.15] group-hover:text-velvet">{name}</span>
-          {size && <span className="text-[14px] leading-snug text-slate">{size}</span>}
+        <span className="flex flex-1 flex-col gap-1 px-3 pb-3 pt-2.5 sm:px-4 sm:pb-4 sm:pt-3">
+          <span className="font-display text-[19px] leading-[1.15] group-hover:text-velvet sm:text-[21px]">{name}</span>
+          <span className="text-[13px] leading-snug text-slate sm:text-[14px]">
+            {[size, lead].filter(Boolean).join(' in ')}
+          </span>
+          {badge && <span className={cn('text-[12px] font-semibold leading-snug sm:text-[13px]', deal ? 'text-velvet' : 'text-gold-dark')}>{badge}</span>}
+          <span className="mt-auto pt-2">
+            {deal ? (
+              <span className="flex items-baseline gap-1.5">
+                <Price amount={p.price} className="text-[19px]" />
+                <s className="font-display text-[15px] text-slate">
+                  <span className="sr-only">, was </span>
+                  {formatPrice(deal.was)}
+                </s>
+              </span>
+            ) : (
+              <SeasonPrice list={p.price} referenceOk={p.referenceOk} excluded={p.offerExcluded} from={p.colours.length > 1} stack />
+            )}
+          </span>
         </span>
       </Link>
-      <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
-        <span className="flex items-baseline gap-1.5">
-          {p.colours.length > 1 && <span className="text-[13px] text-slate">from</span>}
-          <Price amount={p.price} className="text-[19px]" />
-          {deal && (
-            <s className="font-display text-[15px] text-slate">
-              <span className="sr-only">, was </span>
-              {formatPrice(deal.was)}
-            </s>
+      {(p.colours.length > 0 || choice) && (
+        <div className="flex items-center gap-2 border-t border-line-soft px-3 py-2 sm:px-4">
+          {p.colours.length > 0 && (
+            <span className="flex items-center gap-1" aria-label={`Colours: ${p.colours.map((c) => c.name).join(', ')}`} role="img">
+              {p.colours.slice(0, 5).map((c, i) => (
+                <span key={`${c.name}-${i}`} className="size-4 rounded-[4px] ring-1 ring-black/15" style={{ backgroundColor: c.hex ?? '#F5F1EF' }} />
+              ))}
+            </span>
           )}
-        </span>
-        {p.colours.length > 0 && (
-          <span className="flex items-center gap-1" aria-label={`Colours: ${p.colours.map((c) => c.name).join(', ')}`} role="img">
-            {p.colours.slice(0, 4).map((c, i) => (
-              <span key={`${c.name}-${i}`} className="size-3 rounded-full ring-1 ring-black/15" style={{ backgroundColor: c.hex ?? '#F5F1EF' }} />
-            ))}
-            {p.colours.length > 4 && <span className="text-[12px] text-slate">+{p.colours.length - 4}</span>}
-          </span>
-        )}
-      </div>
-      {/* In the corner beside the arch's shoulder. */}
-      <SaveButton slug={p.slug} sku={null} noun={p.typeName.toLowerCase()} name={p.title} className="right-0 top-0 size-11 ring-1 ring-line" iconSize={18} />
+          {choice && <span className="min-w-0 truncate text-[12px] text-slate sm:text-[13px]">{choice}</span>}
+        </div>
+      )}
+      {/* On the arch's shoulder. */}
+      <SaveButton slug={p.slug} sku={null} noun={p.typeName.toLowerCase()} name={p.title} className="right-1.5 top-1.5 size-11 ring-1 ring-line" iconSize={18} />
     </div>
   )
 }
 
-export function ProductGrid({ products, eagerCount = 2 }: { products: ListingProduct[]; eagerCount?: number }) {
+export function ProductGrid({ products, eagerCount = 2, fabricCount }: { products: ListingProduct[]; eagerCount?: number; fabricCount?: number }) {
   return (
-    <ul className="grid grid-cols-2 gap-x-3 gap-y-6 sm:grid-cols-3 lg:grid-cols-4 lg:gap-x-6 lg:gap-y-8">
+    <ul className="grid grid-cols-2 gap-x-2.5 gap-y-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 lg:gap-6">
       {products.map((p, i) => (
         <li key={p.slug}>
-          <ProductTile product={p} eager={i < eagerCount} defer={i >= 6} />
+          <ProductTile product={p} eager={i < eagerCount} defer={i >= 6} fabricCount={fabricCount} />
         </li>
       ))}
     </ul>

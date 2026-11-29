@@ -64,6 +64,8 @@ const listed = (slug: string, over: Partial<ListingProduct> = {}): ListingProduc
   madeInUk: true,
   price: 499,
   wasPrice: null,
+  referenceOk: false,
+  offerExcluded: false,
   widthCm: 240,
   depthCm: 95,
   heightCm: 90,

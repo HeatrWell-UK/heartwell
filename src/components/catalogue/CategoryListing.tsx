@@ -36,7 +36,7 @@ function paramsOf(search: string): Record<string, string[]> {
   return params
 }
 
-export function CategoryListing({ products, path, noun }: { products: ListingProduct[]; path: string; noun: string }) {
+export function CategoryListing({ products, path, noun, fabricCount }: { products: ListingProduct[]; path: string; noun: string; fabricCount?: number }) {
   // The cached page has no filters; the browser's own address says which apply.
   const search = useSyncExternalStore(
     subscribe,
@@ -76,7 +76,7 @@ export function CategoryListing({ products, path, noun }: { products: ListingPro
           {shown.length} {shown.length === 1 ? noun : `${noun}s`}
         </p>
         {shown.length > 0 ? (
-          <ProductGrid products={shown} />
+          <ProductGrid products={shown} fabricCount={fabricCount} />
         ) : (
           <div className="flex flex-col items-start gap-3 rounded-[var(--radius-card)] bg-stone p-5">
             <p className="font-semibold">Nothing matches all of those filters.</p>

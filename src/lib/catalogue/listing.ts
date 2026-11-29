@@ -66,6 +66,23 @@ function photoAlt(
 }
 
 /** Every live product, as category pages, search and the home page need it. */
+/**
+ * Run 6: which products may show their list price struck through (the database
+ * decides from product_price_log) and which are left out of offers. Fails safe:
+ * before its migration nothing is struck through.
+ */
+export async function offerFacts(): Promise<{ referenceOk: Set<string>; excluded: Set<string> }> {
+  const client = createPublicClient()
+  const [ref, tiers] = await Promise.all([
+    client.rpc('price_reference_slugs').then((r) => (r.error ? [] : ((r.data ?? []) as string[])), () => [] as string[]),
+    client.from('offer_product_tiers').select('tier, product:products!inner(slug)').eq('tier', 'EXCLUDED').then((r) => r.data ?? [], () => []),
+  ])
+  const excluded = new Set(
+    tiers.map((r) => (Array.isArray(r.product) ? r.product[0]?.slug : (r.product as { slug?: string } | null)?.slug)).filter((x): x is string => Boolean(x)),
+  )
+  return { referenceOk: new Set(ref), excluded }
+}
+
 export const getListing = unstable_cache(
   async (): Promise<ListingProduct[]> => {
     if (!SUPABASE_CONFIGURED) return []
@@ -80,6 +97,7 @@ export const getListing = unstable_cache(
       )
       .order('sort')
     if (error) throw new Error(`Listing: ${error.message}`)
+    const { referenceOk, excluded } = await offerFacts()
     return data.map((p) => {
       const specs = (p.specifications ?? {}) as Record<string, unknown>
       const type = one(p.type)
@@ -102,6 +120,8 @@ export const getListing = unstable_cache(
         madeInUk: p.origin === 'uk',
         price: fromPrice(p.base_price, variants.map((v) => v.price_adjustment)),
         wasPrice: p.was_price === null ? null : fromPrice(p.was_price, variants.map((v) => v.price_adjustment)),
+        referenceOk: referenceOk.has(p.slug),
+        offerExcluded: excluded.has(p.slug),
         widthCm: p.width_cm,
         depthCm: p.depth_cm,
         heightCm: p.height_cm,
@@ -129,7 +149,8 @@ export const getListing = unstable_cache(
 
 export interface NavSection {
   title: string
-  links: { label: string; href: string }[]
+  /** Category links carry the category's photo (the menu's photo tiles, Run 6). */
+  links: { label: string; href: string; image?: string | null }[]
 }
 
 /** The shop part of the menu and footer, from the category tree: one section per department. */
@@ -138,7 +159,7 @@ export async function getShopNavigation(): Promise<NavSection[]> {
   return childrenOf(tree, null).map((dept) => ({
     title: `Shop ${dept.name.toLowerCase()}`,
     links: [
-      ...childrenOf(tree, dept.id).map((c) => ({ label: sentenceCase(c.name), href: categoryHref(tree, c) })),
+      ...childrenOf(tree, dept.id).map((c) => ({ label: sentenceCase(c.name), href: categoryHref(tree, c), image: c.imageUrl ?? null })),
       { label: `All ${dept.name.toLowerCase()}`, href: categoryHref(tree, dept) },
     ],
   }))

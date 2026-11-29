@@ -8,7 +8,7 @@ import { useWelcome } from '@/components/offer/WelcomeOffer'
 import { useEvent } from '@/components/offer/EventOffer'
 import { windowLeftText, type EventSettings } from '@/lib/offers/event'
 
-const FRAME = 'col-span-2 flex flex-col gap-1 border-t border-white/15 pt-4 sm:col-span-1 sm:border-l sm:border-t-0 sm:pl-8 sm:pt-0'
+const FRAME = 'flex flex-col gap-1 pt-3.5 sm:pl-8 sm:pt-0'
 
 /**
  * The hero's third fact: this visitor's welcome offer and its real time left
@@ -28,7 +28,7 @@ export function HeroOffer({ welcome, event }: { welcome: WelcomeSettings; event?
           Your {season.copy.title.replace(' sofa event', '')} offer
         </dt>
         <dd className="text-[17px] font-semibold leading-snug lg:text-[19px]">{formatPrice(season.amount)} off each sofa and chair</dd>
-        <dd className="text-[13px] leading-snug text-on-wine-muted tabular-nums lg:text-[14px]">{windowLeftText(season.window.ends)} left</dd>
+        <dd className="text-[13px] leading-snug text-on-wine-muted tabular-nums lg:text-[14px]">Taken off for you until {season.lastDay}. This window: {windowLeftText(season.window.ends)} left</dd>
       </div>
     )
   }
