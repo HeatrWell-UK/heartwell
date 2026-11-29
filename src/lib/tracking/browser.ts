@@ -176,6 +176,48 @@ function readTouches(): { first?: Touch; last?: Touch } {
 }
 
 /**
+ * Run 6 (Run 5 doc 08, HW-100150): the address this page-load arrived on,
+ * held in memory only: never written to the device, never sent anywhere, and
+ * gone when the tab closes or reloads. When the visitor allows advertising
+ * measurement later, possibly on another page of the same visit, the touch is
+ * taken from this arrival instead of from wherever they are by then, so an ad
+ * click isn't lost because the banner was answered after moving on. Also kept
+ * when a first render saw no query and the tagged address appears later in the
+ * same page-load (in-app browsers).
+ */
+let arrivalSeen: { search: string; path: string; referrer?: string } | null = null
+
+const isTagged = (search: string) => {
+  const q = new URLSearchParams(search)
+  return hasTags(tagsFrom(search)) || q.has('fbclid')
+}
+
+/** Called on every route change, before any consent check: memory only. */
+export function noteArrival() {
+  if (typeof window === 'undefined') return
+  try {
+    const url = new URL(window.location.href)
+    if (arrivalSeen && !(isTagged(url.search) && !isTagged(arrivalSeen.search))) return
+    let referrer: string | undefined
+    try {
+      const r = document.referrer ? new URL(document.referrer) : null
+      referrer = r && r.host !== url.host ? r.host : undefined
+    } catch {
+      referrer = undefined
+    }
+    arrivalSeen = { search: url.search, path: url.pathname, referrer }
+  } catch {
+    // Nothing remembered: the touch falls back to the current page, as before.
+  }
+}
+
+/** For tests. */
+export const arrivalForTest = () => arrivalSeen
+export const resetArrivalForTest = () => {
+  arrivalSeen = null
+}
+
+/**
  * Notes how this visit began: the first page of a visit, or any page an ad
  * link leads to. Returns what to send to /api/attribution, or null when
  * nothing new happened.
@@ -183,18 +225,23 @@ function readTouches(): { first?: Touch; last?: Touch } {
 export function captureTouch(): { touch: Touch; fbclid?: string } | null {
   if (!readConsent().marketing) return null
   try {
-    const url = new URL(window.location.href)
+    const here = new URL(window.location.href)
+    // The arrival's address when this page isn't tagged but the arrival was (consent given after navigating).
+    const useArrival = Boolean(arrivalSeen && !isTagged(here.search) && isTagged(arrivalSeen.search) && window.sessionStorage.getItem(ARRIVAL_SENT) !== '1')
+    const url = useArrival ? new URL(arrivalSeen!.path + arrivalSeen!.search, here.origin) : here
     const tags = tagsFrom(url.search)
     const fbclid = url.searchParams.get('fbclid')?.slice(0, 500) || undefined
     if (fbclid) window.sessionStorage.setItem(FBCLID_KEY, JSON.stringify({ fbclid, at: Date.now() }))
     const newVisit = window.sessionStorage.getItem(ARRIVAL_SENT) !== '1'
     if (!newVisit && !hasTags(tags) && !fbclid) return null
-    let referrer: string | undefined
-    try {
-      const r = document.referrer ? new URL(document.referrer) : null
-      referrer = r && r.host !== url.host ? r.host : undefined
-    } catch {
-      referrer = undefined
+    let referrer: string | undefined = useArrival ? arrivalSeen!.referrer : undefined
+    if (!useArrival) {
+      try {
+        const r = document.referrer ? new URL(document.referrer) : null
+        referrer = r && r.host !== url.host ? r.host : undefined
+      } catch {
+        referrer = undefined
+      }
     }
     const touch: Touch = { ...tags, landing: url.pathname, referrer, at: Date.now() }
     const stored = readTouches()

@@ -100,27 +100,27 @@ export function eventCopy(phase: EventPhase, amount: number, lastDay: string): E
     case 'christmas':
       return {
         title: 'Christmas sofa event',
-        band: `Christmas sofa event: ${off} for 14 days from your first visit (season ends ${lastDay}).`,
+        band: `Christmas sofa event: ${off} until ${lastDay}, taken off for you.`,
         bandShort: `Christmas: ${off}`,
-        note: 'Christmas sofa event: your 14-day offer, taken off automatically.',
+        note: 'Christmas sofa event: taken off automatically.',
         code: 'CHRISTMAS',
         href: '/christmas',
       }
     case 'year_end':
       return {
         title: 'Boxing week sofa event',
-        band: `Boxing week and year-end: ${off} for 14 days from your first visit (season ends ${lastDay}).`,
+        band: `Boxing week and year-end: ${off} until ${lastDay}, taken off for you.`,
         bandShort: `Boxing week: ${off}`,
-        note: 'Boxing week sofa event: your 14-day offer, taken off automatically.',
+        note: 'Boxing week sofa event: taken off automatically.',
         code: 'NEWYEAR',
         href: '/new-year',
       }
     case 'new_year':
       return {
         title: 'New Year sofa event',
-        band: `New Year sofa event: ${off} for 14 days from your first visit (season ends ${lastDay}).`,
+        band: `New Year sofa event: ${off} until ${lastDay}, taken off for you.`,
         bandShort: `New Year: ${off}`,
-        note: 'New Year sofa event: your 14-day offer, taken off automatically.',
+        note: 'New Year sofa event: taken off automatically.',
         code: 'NEWYEAR',
         href: '/new-year',
       }

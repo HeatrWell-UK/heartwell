@@ -45,13 +45,16 @@ export const seasonStore = {
 let seasonAsking: Promise<void> | null = null
 
 /**
- * During the season: asks the shop for this visitor's window once per page
- * when the browser has none for this generation. The database grants ONE
- * fresh window per visitor per generation and never resets it, so asking again
- * is harmless.
+ * During the season: asks the shop for this visitor's window when the browser
+ * has none for this generation, or (Run 6, owner) when its window has ended:
+ * the database then renews it once for this return visit, capped at the
+ * season's end. A live window is never reset or extended, a revoked one never
+ * comes back, so asking is harmless. At most once per page load.
  */
 export function claimSeason(generation: string): Promise<void> {
-  if (!generation || readCookie(OFFER_GENERATION_COOKIE) === generation) return Promise.resolve()
+  const until = Date.parse(readCookie(OFFER_UNTIL_COOKIE) ?? '')
+  const live = Number.isFinite(until) && until > Date.now()
+  if (!generation || (readCookie(OFFER_GENERATION_COOKIE) === generation && live)) return Promise.resolve()
   seasonAsking ??= (async () => {
     const visitorId = offerVisitorId()
     try {

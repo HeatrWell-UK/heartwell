@@ -19,7 +19,7 @@ export function SeasonHeroPrice({ settings }: { settings: EventSettings }) {
       <strong className="font-semibold text-gold-light">{state.copy.title}:</strong>
       <span>{state.words}</span>
       <span className="text-on-wine-muted tabular-nums">
-        {state.window.kind === 'live' ? `· ${windowLeftText(state.window.ends)} left` : state.window.kind === 'ended' ? '· your 14 days have ended' : '· for 14 days from your first visit'}
+        {state.window.kind === 'live' ? `· ${windowLeftText(state.window.ends)} left` : state.window.kind === 'ended' ? '· renews on your next visit' : '· for 14 days from your first visit'}
       </span>
     </Link>
   )

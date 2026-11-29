@@ -6,7 +6,7 @@ export const revalidate = 300
 export const metadata: Metadata = {
   title: 'Christmas and New Year sofa event: £50 off each sofa and chair',
   description:
-    '£50 off each sofa and chair for 14 days from your first visit, until 31 January. No code needed, one offer per piece. Paid for in full on delivery. Free delivery to most of mainland Britain.',
+    '£50 off each sofa and chair until 31 January. No code needed, one offer per piece. Paid for in full on delivery. Free delivery to most of mainland Britain.',
   alternates: { canonical: '/sale' },
 }
 

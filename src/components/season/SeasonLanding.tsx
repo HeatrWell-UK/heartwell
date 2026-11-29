@@ -36,7 +36,7 @@ export async function SeasonLanding({ variant }: { variant: 'christmas' | 'new-y
               </dd>
               <dt className="font-semibold text-white">Offer</dt>
               <dd>
-                {offerWords(event.mtoAmount)}, made to order or ready-made. Footstools aren’t included. For 14 days from your first visit, until {eventLastDay(event)} at
+                {offerWords(event.mtoAmount)}, made to order or ready-made. Footstools aren’t included. In 14-day windows that renew on your next visit, until {eventLastDay(event)} at
                 the latest.
               </dd>
               <dt className="font-semibold text-white">Order</dt>

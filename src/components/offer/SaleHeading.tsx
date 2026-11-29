@@ -19,14 +19,14 @@ export function SaleHeading({ event, count, title }: { event: EventSettings; cou
       <>
         <h1 className={H1}>{title ?? state.copy.title}</h1>
         <p className={LEAD}>
-          {state.words}: {count} sofas and chairs, made to order in the UK or ready-made. 14 days from your first visit, until {state.lastDay} at the latest. No code
+          {state.words}: {count} sofas and chairs, made to order in the UK or ready-made. Until {state.lastDay}, in 14-day windows that renew on your next visit. No code
           needed.
         </p>
         <p role="status" className="max-w-[44rem] rounded-[12px] bg-white/10 px-3.5 py-2 text-[15px] leading-snug text-on-wine">
           {state.window.kind === 'live'
             ? `Your offer is live: ${windowLeftText(state.window.ends)} left. It comes off in your basket.`
             : state.window.kind === 'ended'
-              ? 'Your 14 days have ended, so prices are our normal prices. Questions? Message us on WhatsApp.'
+              ? 'Your 14-day window has ended, so prices here are our normal prices. It renews on your next visit.'
               : 'Your 14 days start on this visit.'}
         </p>
       </>
@@ -48,7 +48,7 @@ export function SaleHeading({ event, count, title }: { event: EventSettings; cou
       <p className={LEAD}>
         {started
           ? 'The Christmas and New Year sofa event has ended. Every sofa is still paid for on delivery.'
-          : `Until ${eventLastDay(event)}: ${offerWords(event.mtoAmount)} for 14 days from your first visit, no code needed.`}
+          : `Until ${eventLastDay(event)}: ${offerWords(event.mtoAmount)}, no code needed.`}
       </p>
     </>
   )

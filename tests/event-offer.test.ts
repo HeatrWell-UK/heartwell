@@ -66,7 +66,8 @@ describe('season calendar (UK time, injected clock)', () => {
     for (const phase of ['christmas', 'year_end', 'new_year'] as const) {
       const all = Object.values(eventCopy(phase, 50, '31 January')).join(' ')
       expect(all).toContain('£50 off each sofa and chair')
-      expect(all).toContain('14 days')
+      expect(all).toContain('until 31 January')
+      expect(all).not.toMatch(/first visit|doesn.t restart/)
       expect(all).not.toMatch(/%/)
       expect(all.toLowerCase()).not.toMatch(/guarantee|in time for christmas|before christmas|made-to-order sofa/)
     }

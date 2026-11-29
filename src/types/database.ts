@@ -2190,6 +2190,8 @@ export type Database = {
         Args: { p_arrival_id?: string; p_source: string; p_visitor_id: string }
         Returns: Json
       }
+      price_reference_slugs: { Args: never; Returns: string[] }
+      enrich_order_attribution: { Args: { p_order_id: string }; Returns: Json }
       issue_seasonal_offer: {
         Args: { p_token?: string; p_visitor_id: string }
         Returns: Json

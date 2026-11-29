@@ -20,6 +20,8 @@ const PERIODS = { '30': 30, '90': 90 } as const
 
 interface Order {
   id: string
+  tracking_consent?: string | null
+  arrival_id?: string | null
   reference: string | null
   customer_name: string
   status: string
@@ -53,13 +55,35 @@ export default async function SourceReviewPage({ searchParams }: { searchParams:
   const since = new Date(new Date().setUTCHours(0, 0, 0, 0) - days * 86_400_000).toISOString()
   const { data, error } = await (await createClient())
     .from('orders')
-    .select('id, reference, customer_name, status, created_at, is_test, fbclid, gclid, gbraid, wbraid, utm_source, utm_medium, utm_campaign, whatsapp_reference, visitor_id, manual_acquisition_source, manual_acquisition_note, manual_acquisition_at')
+    .select('id, reference, customer_name, status, created_at, is_test, tracking_consent, arrival_id, fbclid, gclid, gbraid, wbraid, utm_source, utm_medium, utm_campaign, whatsapp_reference, visitor_id, manual_acquisition_source, manual_acquisition_note, manual_acquisition_at')
     .eq('is_test', false)
     .gte('created_at', since)
     .order('created_at', { ascending: false })
     .range(0, 1999)
   if (error) throw new Error(`Source review: ${error.message}`)
   const all = (data ?? []) as Order[]
+  // Run 6: ad evidence on the order's own arrival, with when the database stamped it (last_touch_at).
+  // Evidence after the order is shown for staff to judge; it is never written to the order.
+  const arrivals = [...new Set(all.map((o) => o.arrival_id).filter((x): x is string => Boolean(x)))]
+  const sessions = new Map<string, { tags: string; at: string | null }>()
+  if (arrivals.length) {
+    const db = await createClient()
+    const cols = 'arrival_id, last_touch_source, last_touch_campaign, meta_ad_id, placement, fbclid'
+    let res = await db.from('attribution_sessions').select(`${cols}, last_touch_at`).in('arrival_id', arrivals)
+    if (res.error) res = (await db.from('attribution_sessions').select(cols).in('arrival_id', arrivals)) as typeof res
+    for (const a of (res.data ?? []) as unknown as { arrival_id: string; last_touch_source: string | null; last_touch_campaign: string | null; meta_ad_id: string | null; placement: string | null; fbclid: string | null; last_touch_at?: string | null }[]) {
+      const tags = [a.last_touch_source, a.last_touch_campaign, a.meta_ad_id && `ad ${a.meta_ad_id}`, a.placement, a.fbclid && 'click ID'].filter(Boolean).join(' · ')
+      if (tags) sessions.set(a.arrival_id, { tags, at: a.last_touch_at ?? null })
+    }
+  }
+  const visitNote = (o: Order) => {
+    const a = o.arrival_id ? sessions.get(o.arrival_id) : undefined
+    if (!a || evidence(o)) return null
+    if (!a.at) return `Ad tags on this visit (${a.tags}), but when they arrived wasn't recorded (visit before 30 Nov 2026). Staff to judge; not counted as evidence.`
+    return Date.parse(a.at) > Date.parse(o.created_at)
+      ? `Ad tags on this visit arrived after the order (${a.tags}, ${dualTime(a.at)}). Staff to judge; not counted as evidence.`
+      : `Ad tags on this visit before the order (${a.tags}).`
+  }
   const kindOf = (o: Order) => (evidence(o) ? 'evidence' : o.manual_acquisition_source ? 'staff' : 'unknown')
   const rows = all.filter((o) => filter === 'all' || kindOf(o) === filter)
   const n = (k: string) => all.filter((o) => kindOf(o) === k).length
@@ -110,7 +134,11 @@ export default async function SourceReviewPage({ searchParams }: { searchParams:
                           ? 'Website visit linked, no source recorded on it'
                           : 'No visit linked')}
                 </span>
-                <span className="text-xs text-zinc-500">{dualTime(o.created_at)}</span>
+                {visitNote(o) && <span className="text-sm text-amber-800">{visitNote(o)}</span>}
+                <span className="text-xs text-zinc-500">
+                  {dualTime(o.created_at)}
+                  {o.tracking_consent !== 'granted' ? ' · no advertising consent: no ad events can be sent for this order' : ''}
+                </span>
               </Link>
             </li>
           )

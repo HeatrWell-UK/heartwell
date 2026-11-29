@@ -91,7 +91,7 @@ export function OfferSheet({ settings, minOrder }: { settings: EventSettings; mi
         <h2 id="offer-sheet-title" className="pr-8 text-[26px] leading-tight">
           {state.words}
         </h2>
-        <p className="text-[15px] leading-snug text-slate">Your own 14-day offer, taken off in your basket. It started on your first visit and doesn’t restart.</p>
+        <p className="text-[15px] leading-snug text-slate">Taken off in your basket until {state.lastDay}. Your offer runs in 14-day windows: if one ends, it renews on your next visit.</p>
 
         {left && (
           <div className="flex flex-col gap-1">
@@ -130,7 +130,7 @@ export function OfferSheet({ settings, minOrder }: { settings: EventSettings; mi
         <ul className="flex list-disc flex-col gap-1 pl-5 text-[13px] leading-snug text-slate">
           <li>{formatPrice(state.amount)} off each sofa and chair, made to order or ready-made. Footstools aren’t included.</li>
           <li>One offer per piece: codes don’t add more. Minimum order {formatPrice(minOrder)}; delivery charges as usual.</li>
-          <li>Ends 14 days after your first visit, or at the end of {state.lastDay}, whichever is sooner.</li>
+          <li>Each window lasts 14 days (never past {state.lastDay}). When one ends, it renews on your next visit until the season ends.</li>
         </ul>
 
         <div className="flex flex-col gap-2 pt-1 sm:flex-row">

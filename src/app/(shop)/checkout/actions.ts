@@ -201,6 +201,15 @@ export async function placeOrder(input: unknown): Promise<PlaceOrderResult> {
     const { error: gaError } = await db.from('orders').update({ ga_session_id: tracking.gaSessionId }).eq('id', placed.id)
     if (gaError) console.error('ga session id not saved', gaError.message)
   }
+  // Run 6 (Run 5 doc 08): with advertising consent, fill only EMPTY campaign fields from this same
+  // visitor, session and arrival, and only from evidence the database stamped before the order.
+  // Evidence that arrived later is left for staff (Source review). Before its migration the function
+  // doesn't exist; the order is unaffected either way.
+  if (tracking.consent.marketing) {
+    const { data: enriched, error: enrichError } = await db.rpc('enrich_order_attribution', { p_order_id: placed.id })
+    if (enrichError && !/does not exist|schema cache/i.test(enrichError.message)) console.error('attribution enrichment failed', enrichError.message)
+    else if (enriched && (enriched as { result?: string }).result === 'filled') console.info('order attribution filled from same arrival', placed.reference)
+  }
   if (order.reminderId) {
     const { error: reminderError } = await db.from('basket_reminder_leads')
       .update({ status: 'converted', converted_order_id: placed.id, email: null, phone: null, basket: [] })

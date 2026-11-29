@@ -12,7 +12,7 @@ import { usePathname } from 'next/navigation'
 import { APP_ENV } from '@/config/env'
 import { isPrivatePath, liveAllowed, TRACKING, type TrackingMode } from '@/config/tracking'
 import { parseConsent } from '@/lib/tracking/consent'
-import { captureQa, captureTouch, consentStore, isQaVisit, isStaffDevice, noteVisit, visitIds } from '@/lib/tracking/browser'
+import { captureQa, captureTouch, consentStore, isQaVisit, isStaffDevice, noteArrival, noteVisit, visitIds } from '@/lib/tracking/browser'
 import { redactedLocation } from '@/lib/tracking/redact'
 import { ConsentBanner, ConsentSettings } from './ConsentBanner'
 
@@ -78,6 +78,8 @@ export function Tracking({ mode }: { mode: TrackingMode }) {
   // Record arrivals and browsing only after permission for advertising measurement.
   useEffect(() => {
     captureQa()
+    // Memory only, before any consent check (Run 6): see noteArrival.
+    noteArrival()
     if (isStaffDevice() || isQaVisit() || !consent.marketing || isPrivatePath(pathname)) return
     const visit = visitIds()
     const arrival = captureTouch()

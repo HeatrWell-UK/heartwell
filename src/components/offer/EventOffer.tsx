@@ -98,7 +98,7 @@ export function EventPanel({ state, amount, noun, className }: { state: EventSta
           {formatPrice(amount)} off this {noun}
         </strong>
         <span className="text-[13px] text-slate">
-          {state.copy.note} Ends in {windowLeftText(state.window.ends)}.
+          {state.copy.note} This 14-day window has {windowLeftText(state.window.ends)} left and renews on your next visit, until {state.lastDay}.
         </span>
       </p>
     </section>
@@ -110,7 +110,7 @@ export function EventEnded({ state, className }: { state: EventState; className?
   if (state.window.kind !== 'ended') return null
   return (
     <p role="note" className={cn('rounded-[14px] border border-line px-3 py-2 text-[13px] leading-snug text-slate', className)}>
-      Your 14-day {state.copy.title.toLowerCase()} offer has ended, so prices here are our normal prices. Questions? Message us on WhatsApp.
+      Your 14-day offer window has ended, so prices on this page are our normal prices. It renews on your next visit, until {state.lastDay}. Questions? Message us on WhatsApp.
     </p>
   )
 }
@@ -128,8 +128,8 @@ export function EventNote({ state, units, className }: { state: EventState; unit
         </strong>
         <span className="text-slate">
           {units > 0
-            ? `${units} ${units === 1 ? 'piece qualifies' : 'pieces qualify'}, taken off your total (code ${state.copy.code} is already applied). One offer per piece; footstools aren’t included. Your offer ends in ${windowLeftText(state.window.ends)}.`
-            : `Sofas and chairs in your basket get it automatically. Your offer ends in ${windowLeftText(state.window.ends)}.`}
+            ? `${units} ${units === 1 ? 'piece qualifies' : 'pieces qualify'}, taken off your total (code ${state.copy.code} is already applied). One offer per piece; footstools aren’t included. This 14-day window has ${windowLeftText(state.window.ends)} left and renews on your next visit, until ${state.lastDay}.`
+            : `Sofas and chairs in your basket get it automatically, until ${state.lastDay}.`}
         </span>
       </span>
     </div>
