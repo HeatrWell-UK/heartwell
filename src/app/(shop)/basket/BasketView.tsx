@@ -23,6 +23,7 @@ import { PayRows } from '@/components/checkout/PayRows'
 import { MinimumNote } from '@/components/checkout/MinimumNote'
 import { refreshBasket } from './actions'
 import { useBottomCover } from '@/lib/ui/bottom-cover'
+import { BarWhatsApp } from '@/components/whatsapp/BarWhatsApp'
 
 const NEXT = [
   'Place your order. No card, no deposit and no account.',
@@ -238,11 +239,16 @@ export function BasketView({ offers }: { offers: ShopOffers }) {
       </div>
       {/* Run 6 recovery: the way to checkout stays in reach on phones (hidden while the real button is on screen). */}
       {canCheckout && (
-        <div ref={checkoutBar} className="fixed inset-x-0 bottom-0 z-40 flex items-center gap-3 border-t border-line bg-white px-4 pb-[calc(10px+env(safe-area-inset-bottom))] pt-2.5 shadow-[0_-8px_24px_rgb(34_23_26/0.1)] lg:hidden">
+        <div ref={checkoutBar} data-buy-bar="" className="fixed inset-x-0 bottom-0 z-40 flex items-center gap-3 border-t border-line bg-white px-4 pb-[calc(10px+env(safe-area-inset-bottom))] pt-2.5 shadow-[0_-8px_24px_rgb(34_23_26/0.1)] lg:hidden">
           <span className="flex shrink-0 flex-col leading-tight">
             <span className="text-[11px] text-slate">To pay on delivery</span>
             <span className="font-display text-[20px] text-ink">{formatPrice(toPay)}</span>
           </span>
+          <BarWhatsApp
+            message={`Hello Heartwell, I have a question about the pieces in my basket: ${basket.lines.map((l) => `${l.quantity} x ${l.view.title} (${l.view.option})`).join('; ')}.`}
+            context="basket-bar"
+            label="Ask about your basket on WhatsApp"
+          />
           <ButtonLink href="/checkout" className="min-h-[52px] flex-1 px-5 text-[16px]">
             Go to checkout
           </ButtonLink>

@@ -38,11 +38,22 @@ export function HowPayingWorks({ windowLabel }: { windowLabel: string | null }) 
   return (
     <section aria-labelledby="paying" className="mt-12 bg-gold-cream-tint py-9 lg:mt-20 lg:py-16">
       <div className="mx-auto max-w-[1200px] px-4 lg:px-6">
-        <div className="flex flex-col gap-2 lg:flex-row lg:items-end lg:justify-between lg:gap-10">
-          <h2 id="paying" className="max-w-[20ch] text-[27px] leading-[1.1] lg:text-[42px]">
-            You pay once, in full, when it&rsquo;s in your room
-          </h2>
-          <p className="hidden max-w-[40ch] text-[15px] leading-relaxed text-slate sm:block lg:pb-1 lg:text-[16px]">Three steps, and money changes hands only at the last one.</p>
+        <div className="flex items-center gap-4 lg:gap-8">
+          {/* Run 6 recovery: the hero's gold coin, so this section reads as Heartwell's promise, not small print. */}
+          <span
+            aria-hidden="true"
+            className="bg-gold-sheen flex size-[84px] shrink-0 -rotate-6 flex-col items-center justify-center rounded-full text-center font-display leading-[0.95] text-wine shadow-[0_10px_24px_-10px_rgb(74_13_23/0.6),inset_0_0_0_3px_rgb(255_255_255/0.35)] lg:size-[120px]"
+          >
+            <span className="font-sans text-[10px] font-semibold lg:text-[12px]">In full</span>
+            <span className="text-[17px] lg:text-[24px]">Pay on</span>
+            <span className="text-[17px] lg:text-[24px]">delivery</span>
+          </span>
+          <div className="flex min-w-0 flex-col gap-1.5">
+            <h2 id="paying" className="text-[27px] leading-[1.08] lg:text-[44px]">
+              Pay when it&rsquo;s in your room, not before
+            </h2>
+            <p className="text-[15px] leading-snug text-slate lg:text-[17px]">No card details, no deposit, no finance. You see it, then you pay the driver.</p>
+          </div>
         </div>
       </div>
 

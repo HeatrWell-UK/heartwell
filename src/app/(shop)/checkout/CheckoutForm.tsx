@@ -9,6 +9,7 @@ import { ButtonLink } from '@/components/ui/Button'
 import { TextArea, TextInput } from '@/components/ui/Field'
 import { formatPrice } from '@/lib/format'
 import { useBottomCover } from '@/lib/ui/bottom-cover'
+import { BarWhatsApp } from '@/components/whatsapp/BarWhatsApp'
 import { cn } from '@/lib/cn'
 import { useBasket, rememberPostcode, reminderId } from '@/lib/basket/store'
 import { OfferStrip } from '@/components/offer/OfferStrip'
@@ -565,11 +566,12 @@ export function CheckoutForm({ settings, windowLabel, earliestDate, latestDate, 
         </fieldset>
         {/* Run 6 recovery: on phones the Place order button rides at the bottom with the total; missing details turn red and the page goes to the first one. */}
         {hydrated && basket.lines.length > 0 && (
-          <div ref={placeBar} className="fixed inset-x-0 bottom-0 z-40 flex items-center gap-3 border-t border-line bg-white px-4 pb-[calc(10px+env(safe-area-inset-bottom))] pt-2.5 shadow-[0_-8px_24px_rgb(34_23_26/0.1)] lg:hidden">
+          <div ref={placeBar} data-buy-bar="" className="fixed inset-x-0 bottom-0 z-40 flex items-center gap-3 border-t border-line bg-white px-4 pb-[calc(10px+env(safe-area-inset-bottom))] pt-2.5 shadow-[0_-8px_24px_rgb(34_23_26/0.1)] lg:hidden">
             <span className="flex shrink-0 flex-col leading-tight">
               <span className="text-[11px] text-slate">To pay on delivery</span>
               <span className="font-display text-[20px] text-ink">{formatPrice(total)}</span>
             </span>
+            <BarWhatsApp message={`Hello Heartwell, I have a question about my order: ${basketSummary}.`} context="checkout-bar" label="Ask about your order on WhatsApp" />
             <button
               type="submit"
               disabled={placing || address.outcome.kind === 'quote' || short > 0}
