@@ -8,6 +8,7 @@ import { LockSimpleIcon, WarningCircleIcon } from '@phosphor-icons/react'
 import { ButtonLink } from '@/components/ui/Button'
 import { TextArea, TextInput } from '@/components/ui/Field'
 import { formatPrice } from '@/lib/format'
+import { useBottomCover } from '@/lib/ui/bottom-cover'
 import { cn } from '@/lib/cn'
 import { useBasket, rememberPostcode, reminderId } from '@/lib/basket/store'
 import { OfferStrip } from '@/components/offer/OfferStrip'
@@ -106,6 +107,9 @@ export function CheckoutForm({ settings, windowLabel, earliestDate, latestDate, 
     track('InitiateCheckout', { contents: basket.lines.map((l) => ({ id: l.variantId, quantity: l.quantity, item_price: l.view.unitPrice })), value: basket.subtotal })
   }, [hydrated, basket.lines, basket.subtotal])
 
+  // Run 6 recovery: the pinned Place order bar (phones) keeps the page and the WhatsApp button clear of it.
+  const placeBar = useRef<HTMLDivElement>(null)
+  useBottomCover('checkout-bar', placeBar, hydrated && basket.lines.length > 0)
   const items = useMemo(() => basket.lines.map((l) => ({ id: l.id, variantId: l.variantId, materialId: l.materialId, quantity: l.quantity })), [basket.lines])
   const extras = useMemo(() => ({ floor, hasLift: floor > 0 && hasLift, assembly, removal: removalOn, removalSeats: removalOn ? removalSeats : null }), [floor, hasLift, assembly, removalOn, removalSeats])
   const canOrderHere = address.outcome.kind === 'mainland' || address.outcome.kind === 'depends'
@@ -341,7 +345,7 @@ export function CheckoutForm({ settings, windowLabel, earliestDate, latestDate, 
               aria-describedby={describedBy('name')}
             />
           </Field>
-          <Field label="Mobile number" help="We ring this number to book your delivery day, so please check it." helpId={`${id}-phone-help`} id={`${id}-phone`} error={err('phone')} errorId={`${id}-phone-error`}>
+          <Field label="Mobile number" help="We ring it to book your delivery day." helpId={`${id}-phone-help`} id={`${id}-phone`} error={err('phone')} errorId={`${id}-phone-error`}>
             <TextInput
               id={`${id}-phone`}
               type="tel"
@@ -369,7 +373,7 @@ export function CheckoutForm({ settings, windowLabel, earliestDate, latestDate, 
           <Field
             label="Email"
             optional
-            help="If you give us an email address, we’ll send your order details and a backup confirmation link."
+            help="For your order details and confirmation link."
             helpId={`${id}-email-help`}
             id={`${id}-email`}
             error={err('email')}
@@ -561,17 +565,17 @@ export function CheckoutForm({ settings, windowLabel, earliestDate, latestDate, 
         </fieldset>
         {/* Run 6 recovery: on phones the Place order button rides at the bottom with the total; missing details turn red and the page goes to the first one. */}
         {hydrated && basket.lines.length > 0 && (
-          <div className="sticky bottom-2 z-20 mr-16 flex items-center gap-3 rounded-full bg-white/95 p-1.5 pl-4 shadow-[0_10px_28px_-8px_rgb(20_2_6/0.45)] ring-1 ring-line backdrop-blur-sm lg:hidden">
-            <span className="flex min-w-0 flex-1 flex-col leading-tight">
+          <div ref={placeBar} className="fixed inset-x-0 bottom-0 z-40 flex items-center gap-3 border-t border-line bg-white px-4 pb-[calc(10px+env(safe-area-inset-bottom))] pt-2.5 shadow-[0_-8px_24px_rgb(34_23_26/0.1)] lg:hidden">
+            <span className="flex shrink-0 flex-col leading-tight">
               <span className="text-[11px] text-slate">To pay on delivery</span>
               <span className="font-display text-[20px] text-ink">{formatPrice(total)}</span>
             </span>
             <button
               type="submit"
               disabled={placing || address.outcome.kind === 'quote' || short > 0}
-              className="min-h-12 shrink-0 rounded-full bg-velvet-sheen px-5 text-[15px] font-semibold text-white disabled:bg-none disabled:bg-line-soft disabled:text-slate"
+              className="min-h-[52px] flex-1 rounded-full bg-velvet-sheen px-5 text-[16px] font-semibold text-white disabled:bg-none disabled:bg-line-soft disabled:text-slate"
             >
-              {placing ? 'Placing…' : 'Place order'}
+              {placing ? 'Placing your order…' : 'Place order'}
             </button>
           </div>
         )}
@@ -637,7 +641,7 @@ export function CheckoutForm({ settings, windowLabel, earliestDate, latestDate, 
         <button
           type="submit"
           disabled={placing || address.outcome.kind === 'quote' || short > 0}
-          className="flex min-h-14 w-full items-center justify-center gap-2 rounded-full bg-velvet-sheen px-6 text-[17px] font-semibold text-white disabled:bg-none disabled:bg-line-soft disabled:text-slate"
+          className="hidden min-h-14 w-full items-center justify-center gap-2 rounded-full bg-velvet-sheen px-6 text-[17px] lg:flex font-semibold text-white disabled:bg-none disabled:bg-line-soft disabled:text-slate"
         >
           <LockSimpleIcon aria-hidden="true" size={20} />
           {placing ? 'Placing your order…' : 'Place order: pay on delivery'}

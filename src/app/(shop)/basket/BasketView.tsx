@@ -22,6 +22,7 @@ import { useBasketOffer } from '@/components/offer/useBasketOffer'
 import { PayRows } from '@/components/checkout/PayRows'
 import { MinimumNote } from '@/components/checkout/MinimumNote'
 import { refreshBasket } from './actions'
+import { useBottomCover } from '@/lib/ui/bottom-cover'
 
 const NEXT = [
   'Place your order. No card, no deposit and no account.',
@@ -33,16 +34,9 @@ export function BasketView({ offers }: { offers: ShopOffers }) {
   const basket = useBasket()
   const hydrated = useHydrated()
   const offer = useBasketOffer(basket.lines, offers)
-  // Run 6 recovery (owner): a pinned Checkout bar on phones whenever the real button is off screen.
-  const checkoutRef = useRef<HTMLSpanElement>(null)
-  const [checkoutVisible, setCheckoutVisible] = useState(true)
-  useEffect(() => {
-    const el = checkoutRef.current
-    if (!el) return
-    const io = new IntersectionObserver(([e]) => e && setCheckoutVisible(e.isIntersecting))
-    io.observe(el)
-    return () => io.disconnect()
-  })
+  // Run 6 recovery (owner): on phones a full-width Checkout bar is always pinned at the bottom; WhatsApp rides above it.
+  const checkoutBar = useRef<HTMLDivElement>(null)
+  useBottomCover('basket-bar', checkoutBar, hydrated && basket.lines.length > 0 && FEATURES.checkout && offer.short === 0)
   const [removed, setRemoved] = useState(0)
   const refreshed = useRef(false)
 
@@ -206,12 +200,11 @@ export function BasketView({ offers }: { offers: ShopOffers }) {
             <PayRows total={toPay} className="mt-1" />
           </dl>
           <p className="text-sm leading-snug text-slate">
-            Cash or bank transfer to the driver, once it&rsquo;s in your room. {PROMISES.delivery.chargedAreas} pay a delivery charge, shown
-            at checkout. Upstairs delivery, assembly and taking your old sofa away can be added there too.
+            {PROMISES.delivery.chargedAreas} pay a delivery charge, shown at checkout, where you can also add upstairs delivery, assembly and old sofa removal.
           </p>
           {offer.short > 0 && <MinimumNote short={offer.short} minimum={offers.minOrder} subtotal={basket.subtotal} />}
           {canCheckout ? (
-            <span ref={checkoutRef} className="block">
+            <span className="hidden lg:block">
               <ButtonLink href="/checkout" block>
                 Go to checkout
               </ButtonLink>
@@ -244,14 +237,14 @@ export function BasketView({ offers }: { offers: ShopOffers }) {
         </section>
       </div>
       {/* Run 6 recovery: the way to checkout stays in reach on phones (hidden while the real button is on screen). */}
-      {canCheckout && !checkoutVisible && (
-        <div className="fixed bottom-3 left-3 right-20 z-30 flex items-center gap-3 rounded-full bg-white/95 p-1.5 pl-4 shadow-[0_10px_28px_-8px_rgb(20_2_6/0.45)] ring-1 ring-line backdrop-blur-sm lg:hidden">
-          <span className="flex min-w-0 flex-1 flex-col leading-tight">
+      {canCheckout && (
+        <div ref={checkoutBar} className="fixed inset-x-0 bottom-0 z-40 flex items-center gap-3 border-t border-line bg-white px-4 pb-[calc(10px+env(safe-area-inset-bottom))] pt-2.5 shadow-[0_-8px_24px_rgb(34_23_26/0.1)] lg:hidden">
+          <span className="flex shrink-0 flex-col leading-tight">
             <span className="text-[11px] text-slate">To pay on delivery</span>
             <span className="font-display text-[20px] text-ink">{formatPrice(toPay)}</span>
           </span>
-          <ButtonLink href="/checkout" size="sm" className="min-h-12 shrink-0 px-5">
-            Checkout
+          <ButtonLink href="/checkout" className="min-h-[52px] flex-1 px-5 text-[16px]">
+            Go to checkout
           </ButtonLink>
         </div>
       )}
