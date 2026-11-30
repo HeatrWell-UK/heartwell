@@ -198,7 +198,7 @@ export function BasketView({ offers }: { offers: ShopOffers }) {
               <dt>Delivery</dt>
               <dd className="font-semibold text-velvet">Free for most postcodes</dd>
             </div>
-            <PayRows total={toPay} className="mt-1" />
+            <PayRows total={toPay} from={basket.subtotal} className="mt-1" />
           </dl>
           <p className="text-sm leading-snug text-slate">
             {PROMISES.delivery.chargedAreas} pay a delivery charge, shown at checkout, where you can also add upstairs delivery, assembly and old sofa removal.

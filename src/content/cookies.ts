@@ -32,6 +32,7 @@ export const STORAGE_GROUPS: StorageGroup[] = [
       { name: 'hw-consent', kind: 'cookie', purpose: 'Remembers your cookie choices.', lasts: `${CONSENT_MONTHS} months` },
       { name: 'hw-basket-v1', kind: 'local storage', purpose: 'Your basket, so it’s still there if the app or browser closes.', lasts: 'Until you empty it or clear your browser' },
       { name: 'hw-saved-v1', kind: 'local storage', purpose: 'The sofas you saved.', lasts: 'Until you remove them or clear your browser' },
+      { name: 'hw-viewed-v1', kind: 'local storage', purpose: 'The last few sofas you looked at, so the home page can show them again. Stays on this device and is never sent to anyone for tracking.', lasts: 'Until you clear your browser' },
       { name: 'hw-visitor', kind: 'local storage', purpose: 'Keeps an offer consistent for this browser. Used only for offers.', lasts: 'Until you clear your browser' },
       { name: 'hw-reminder', kind: 'session storage', purpose: 'Links a basket reminder you request to the current checkout.', lasts: 'Until you close the tab' },
       { name: 'hw-postcode', kind: 'local storage', purpose: 'The postcode you checked, so delivery dates and checkout can use it.', lasts: 'Until you clear your browser' },

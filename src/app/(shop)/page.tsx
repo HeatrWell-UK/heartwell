@@ -7,6 +7,7 @@ import { FabricStory } from '@/components/home/FabricStory'
 import { DeliveryMap } from '@/components/home/DeliveryMap'
 import { HomeFaq } from '@/components/home/HomeFaq'
 import { FeaturedSofas, pickFeatured } from '@/components/home/FeaturedSofas'
+import { PickUpRow } from '@/components/home/PickUpRow'
 import { getCategories, getFabricLibrary, getListing, rangesFrom } from '@/lib/catalogue/listing'
 import { homeRanges } from '@/lib/home/picks'
 import { SUPABASE_CONFIGURED } from '@/lib/supabase/config'
@@ -44,6 +45,8 @@ export default async function HomePage() {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdString([organizationJsonLd(SITE_URL), websiteJsonLd(SITE_URL)]) }} />
       <Hero ranges={homeRanges(ranges, 4)} windowLabel={windowLabel} welcome={offers.welcome} event={offers.event} />
       {/* Run 6 recovery: real sofas first, then shapes and ranges, then how paying works (Run 5 audit: payment came before any shopping choice). */}
+      {/* Run 7: a returning visitor's own sofas first (nothing on a first visit). */}
+      <PickUpRow fabricCount={fabricCount} total={listing.length} />
       <FeaturedSofas products={pickFeatured(listing)} fabricCount={fabricCount} total={listing.length} />
       {sofas && <ShopByShape tree={tree} department={sofas} listing={listing} />}
       <OurRanges ranges={homeRanges(ranges, 9)} total={ranges.length} fabricCount={fabricCount} />

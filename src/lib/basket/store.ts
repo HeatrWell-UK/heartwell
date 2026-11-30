@@ -23,7 +23,7 @@ import {
   type SavedItem,
 } from './model'
 
-function createLocalStore<T>(key: string, parse: (raw: unknown) => T, empty: T) {
+export function createLocalStore<T>(key: string, parse: (raw: unknown) => T, empty: T) {
   let cache: T | undefined
   const listeners = new Set<() => void>()
 

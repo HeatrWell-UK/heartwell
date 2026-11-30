@@ -631,7 +631,7 @@ export function CheckoutForm({ settings, windowLabel, earliestDate, latestDate, 
           {lines.map((l) => (
             <Row key={l.key} label={l.detail ? `${l.label} (${l.detail})` : l.label} value={formatPrice(l.amount)} />
           ))}
-          <PayRows total={total} className="mt-1" />
+          <PayRows total={total} from={shown && shown.discountAmount > 0 ? total + shown.discountAmount : undefined} className="mt-1" />
         </dl>
         <p className="text-sm text-slate" aria-live="polite">
           {quoteIsCurrent ? 'Cash or bank transfer to the driver, once it’s in your room.' : quoteError ? quoteError.message : 'Checking the latest prices…'}

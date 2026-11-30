@@ -12,7 +12,7 @@ import type { OfferTier } from '@/lib/offers/paid'
 import { specRows, type SpecField } from './specs'
 import { closeUpSources, type CloseUpPhoto } from './close-ups'
 import { leadColourway } from '@/lib/catalogue/lead'
-import type { AreaDelivery, DeliveryInfo, FabricCollectionView, ProductCardView, ProductPageData, SiblingView, VariantView } from './types'
+import type { AreaDelivery, DeliveryInfo, FabricCollectionView, ProductCardView, ProductPageData, ReviewView, SiblingView, VariantView } from './types'
 
 /** Cache tag for shop settings; the catalogue's is CATALOGUE_TAG. The admin revalidates both (Phase 12). */
 export const SETTINGS_TAG = 'settings'
@@ -291,4 +291,28 @@ export const getSampleLimit = unstable_cache(
   },
   ['sample-limit-v1'],
   { revalidate: FIVE_MINUTES, tags: [SETTINGS_TAG] },
+)
+
+/**
+ * Run 7: the three newest approved reviews of the shop, for a
+ * product page that has none of its own yet. Real reviews only (the reviews table,
+ * approved in the admin), labelled as reviews of Heartwell; none means the honest
+ * "No reviews yet" box stays.
+ */
+export const getShopReviews = unstable_cache(
+  async (): Promise<(ReviewView & { product: string | null })[]> => {
+    const { data, error } = await createPublicClient()
+      .from('reviews')
+      .select('customer_name, rating, title, comment, created_at, product:products(title)')
+      .eq('is_approved', true)
+      .order('created_at', { ascending: false })
+      .limit(3)
+    if (error) throw new Error(`Shop reviews: ${error.message}`)
+    return (data ?? []).map((r) => {
+      const product = Array.isArray(r.product) ? r.product[0] : r.product
+      return { name: r.customer_name, rating: r.rating, title: r.title, comment: r.comment, date: r.created_at, product: product?.title ?? null }
+    })
+  },
+  ['shop-reviews-v1'],
+  { revalidate: FIVE_MINUTES, tags: [CATALOGUE_TAG] },
 )

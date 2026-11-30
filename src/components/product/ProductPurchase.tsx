@@ -40,6 +40,8 @@ import { searchName, withNoun } from '@/lib/product/naming'
 import type { DeliveryDates } from '@/lib/delivery/fresh'
 import { PostcodeCheck } from './PostcodeCheck'
 import { InfoIcon } from '@phosphor-icons/react'
+import { useSmartSticky } from '@/lib/ui/smart-sticky'
+import { rememberViewed } from '@/lib/basket/viewed'
 
 export type PurchaseProduct = Pick<
   ProductPageData,
@@ -106,6 +108,17 @@ export function ProductPurchase({
   const [fabricsOpen, setFabricsOpen] = useState(false)
   const [added, setAdded] = useState<AddedItem | null>(null)
   const addRef = useRef<HTMLButtonElement>(null)
+  // Run 7: on desktops whichever column is shorter pins, and one taller than the window
+  // scrolls until its foot is in view before it holds, so the thumbnails or the buy box are never cut off.
+  const photoColumn = useRef<HTMLDivElement>(null)
+  const buyColumn = useRef<HTMLDivElement>(null)
+  useSmartSticky(photoColumn)
+  useSmartSticky(buyColumn)
+
+  // Run 7: remembered on this device only, for the home page's "Pick up where you left off".
+  useEffect(() => {
+    rememberViewed(p.slug)
+  }, [p.slug])
 
   const variant = p.variants.find((v) => v.id === variantId) ?? p.variants[0] ?? null
   const price = unitPrice(p.basePrice, variant?.priceAdjustment ?? 0, fabric?.collection.surcharge ?? 0)
@@ -228,7 +241,7 @@ export function ProductPurchase({
           On phones it's kept tight (audit A1), so the name and price are on the first screen under it, and the
           "Pay on delivery" coin stands on the photo's floor.
         */}
-        <div className="lg:sticky lg:top-[calc(var(--hw-bar-h,0px)+16px)] lg:self-start">
+        <div ref={photoColumn} className="lg:sticky lg:top-[calc(var(--hw-bar-h,0px)+16px)] lg:self-start">
           <div className="hw-velvet hw-gold-edge overflow-hidden px-4 pb-5 lg:rounded-[var(--radius-panel)] lg:border-b-0 lg:px-8 lg:pb-9">
             {crumbs}
             <div className={crumbs ? 'pt-0.5 lg:pt-1' : 'pt-4 lg:pt-5'}>
@@ -261,7 +274,7 @@ export function ProductPurchase({
           </div>
         </div>
 
-        <div className="flex flex-col px-4 pt-3.5 lg:px-0 lg:pt-2">
+        <div ref={buyColumn} className="flex flex-col px-4 pt-3.5 lg:sticky lg:top-[calc(var(--hw-bar-h,0px)+16px)] lg:self-start lg:px-0 lg:pt-2">
           <div className="flex flex-col gap-3">
             {/*
               "Salone" over "5 seater corner": the same name and size the tiles use; the full title is still the heading's text.

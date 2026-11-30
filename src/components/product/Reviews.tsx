@@ -5,11 +5,66 @@ import { Stars } from '@/components/ui/Stars'
 import { ukDate } from '@/lib/format'
 import type { ReviewView } from '@/lib/product/types'
 
+type ShopReview = ReviewView & { product: string | null }
+
+function ReviewCard({ review: r, about }: { review: ReviewView; about?: string | null }) {
+  return (
+    <li className="flex flex-col gap-1.5 rounded-[var(--radius-card)] border border-line p-4">
+      <Stars rating={r.rating} size={18} />
+      {r.title && <p className="font-semibold">{r.title}</p>}
+      {r.comment && <p className="whitespace-pre-line text-[15px] leading-relaxed text-body-dark">{r.comment}</p>}
+      <p className="flex flex-wrap items-center gap-x-2 text-sm text-slate">
+        <span>
+          {r.name}, {ukDate(new Date(r.date), { weekday: false, year: true })}
+          {about ? `, about the ${about}` : ''}
+        </span>
+        <span className="flex items-center gap-1">
+          <SealCheckIcon aria-hidden="true" size={16} className="text-velvet" />
+          Bought from us
+        </span>
+      </p>
+    </li>
+  )
+}
+
 /**
- * Only real reviews from real customers, approved by the shop. Until the first
- * ones arrive, an honest empty state says so.
+ * Only real reviews from real customers, approved by the shop. A piece with none
+ * of its own yet shows the three newest reviews of Heartwell, labelled as such
+ * (Run 7); until the shop has any, an honest empty state says so.
  */
-export function Reviews({ reviews, stats, name, ask }: { reviews: ReviewView[]; stats: { count: number; average: number } | null; name: string; ask: ReactNode }) {
+export function Reviews({
+  reviews,
+  stats,
+  shopReviews = [],
+  name,
+  ask,
+}: {
+  reviews: ReviewView[]
+  stats: { count: number; average: number } | null
+  shopReviews?: ShopReview[]
+  name: string
+  ask: ReactNode
+}) {
+  if ((reviews.length === 0 || !stats) && shopReviews.length > 0) {
+    return (
+      <section aria-labelledby="reviews" className="flex flex-col gap-3">
+        <h2 id="reviews" className="text-[28px] leading-tight lg:text-[36px]">
+          Reviews of Heartwell
+        </h2>
+        <p className="text-[15px] leading-relaxed text-slate">
+          No reviews of the {name} yet, so here is what customers say about buying from us. Every one comes from someone who bought from us.
+        </p>
+        <ul className="flex flex-col gap-3">
+          {shopReviews.slice(0, 3).map((r) => (
+            <ReviewCard key={`${r.name}-${r.date}`} review={r} about={r.product} />
+          ))}
+        </ul>
+        <Link href="/reviews" className="self-start text-[15px] font-semibold">
+          Read all our reviews
+        </Link>
+      </section>
+    )
+  }
   return (
     <section aria-labelledby="reviews" className="flex flex-col gap-3">
       <h2 id="reviews" className="text-[28px] leading-tight lg:text-[36px]">
@@ -37,20 +92,7 @@ export function Reviews({ reviews, stats, name, ask }: { reviews: ReviewView[]; 
           </p>
           <ul className="flex flex-col gap-3">
             {reviews.slice(0, 6).map((r) => (
-              <li key={`${r.name}-${r.date}`} className="flex flex-col gap-1.5 rounded-[var(--radius-card)] border border-line p-4">
-                <Stars rating={r.rating} size={18} />
-                {r.title && <p className="font-semibold">{r.title}</p>}
-                {r.comment && <p className="whitespace-pre-line text-[15px] leading-relaxed text-body-dark">{r.comment}</p>}
-                <p className="flex flex-wrap items-center gap-x-2 text-sm text-slate">
-                  <span>
-                    {r.name}, {ukDate(new Date(r.date), { weekday: false, year: true })}
-                  </span>
-                  <span className="flex items-center gap-1">
-                    <SealCheckIcon aria-hidden="true" size={16} className="text-velvet" />
-                    Bought from us
-                  </span>
-                </p>
-              </li>
+              <ReviewCard key={`${r.name}-${r.date}`} review={r} />
             ))}
           </ul>
           <Link href="/reviews" className="self-start text-[15px] font-semibold">

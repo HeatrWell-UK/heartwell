@@ -25,7 +25,7 @@ import { SITE_URL } from '@/config/site'
 import { OPEN_GRAPH_BASE } from '@/config/brand'
 import { QuestionList } from '@/components/content/QuestionList'
 import { productQuestions } from '@/lib/seo/answers'
-import { getDeliveryInfo, getProductPage } from '@/lib/product/load'
+import { getDeliveryInfo, getProductPage, getShopReviews } from '@/lib/product/load'
 import { getCategories, getFabricLibrary, getListing, sentenceCase } from '@/lib/catalogue/listing'
 import { categoryHref, trail } from '@/lib/catalogue/tree'
 import { pickFabric, pickVariant } from '@/lib/product/helpers'
@@ -76,7 +76,15 @@ export async function productMetadata({ slug, variant: sku }: ProductChoice): Pr
 }
 
 export async function ProductPage({ slug, variant: sku, fabric: fabricCode }: ProductChoice) {
-  const [product, delivery, tree, offers, listing, fabricLibrary] = await Promise.all([getProductPage(slug), getDeliveryInfo(), getCategories(), getOfferSettings(), getListing(), getFabricLibrary()])
+  const [product, delivery, tree, offers, listing, fabricLibrary, shopReviews] = await Promise.all([
+    getProductPage(slug),
+    getDeliveryInfo(),
+    getCategories(),
+    getOfferSettings(),
+    getListing(),
+    getFabricLibrary(),
+    getShopReviews(),
+  ])
   if (!product) notFound()
 
   const variant = pickVariant(product.variants, sku ?? undefined)
@@ -204,7 +212,7 @@ export async function ProductPage({ slug, variant: sku, fabric: fabricCode }: Pr
               </section>
             )}
             <Videos videos={product.videos} title={product.title} />
-            <Reviews reviews={product.reviews} stats={product.reviewStats} name={name} ask={ask} />
+            <Reviews reviews={product.reviews} stats={product.reviewStats} shopReviews={shopReviews} name={name} ask={ask} />
           </div>
         </div>
         {/* Run 6 recovery: the same cards as the collection pages and the home page. */}
