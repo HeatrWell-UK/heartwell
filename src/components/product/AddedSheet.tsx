@@ -70,7 +70,7 @@ export function AddedSheet({ item, offers, onClose }: { item: AddedItem | null; 
           ) : (
             <>
               {FEATURES.checkout ? (
-                <ButtonLink href="/checkout" block>
+                <ButtonLink href="/checkout" block className="metal metal-thin">
                   Go to checkout
                 </ButtonLink>
               ) : (

@@ -56,7 +56,7 @@ export function Hero({ ranges, windowLabel, welcome, event }: { ranges: RangeSum
       >
         <Medallion label="Cash or transfer" value="Pay on delivery" />
         <AlcoveFloor>
-          <ButtonLink href="/sofas" className="px-9 shadow-[0_10px_24px_-10px_rgb(40_8_14/0.8)]">
+          <ButtonLink href="/sofas" className="metal px-9 shadow-[0_10px_24px_-10px_rgb(40_8_14/0.8)]">
             Shop sofas
           </ButtonLink>
         </AlcoveFloor>

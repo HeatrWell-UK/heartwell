@@ -691,3 +691,65 @@ html[data-consent='set'] [data-consent-banner] { display: none; }
     .hw-facts > div:not(:first-child) dt svg { left: 2rem; }
   }
 }
+
+/*
+ * Liquid metal edge: a thin wine-and-gold ring that turns slowly round the main
+ * buttons, like light running along a brass rim. CSS only, drawn on ::before and
+ * masked to the border, so it never covers the label or catches a tap.
+ * .metal on the home page's Shop sofas; .metal metal-thin (finer, slower) on the
+ * buying buttons. Still under reduced motion, hidden on a disabled button.
+ */
+@property --metal-a {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
+}
+@keyframes metal-spin {
+  to { --metal-a: 360deg; }
+}
+@layer components {
+  .metal { position: relative; }
+  .metal::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    padding: 2px;
+    background: conic-gradient(
+      from var(--metal-a),
+      #4A0D17 0deg,
+      #7E1627 50deg,
+      #B58A2F 85deg,
+      #F2DC9C 100deg,
+      #FFF4D6 106deg,
+      #E9CC7B 114deg,
+      #94701F 135deg,
+      #7E1627 170deg,
+      #4A0D17 210deg,
+      #7E1627 245deg,
+      #94701F 275deg,
+      #E9CC7B 292deg,
+      #B58A2F 310deg,
+      #7E1627 335deg,
+      #4A0D17 360deg
+    );
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+    pointer-events: none;
+    animation: metal-spin 7s linear infinite;
+  }
+  .metal-thin::before {
+    padding: 1px;
+    opacity: 0.8;
+    animation-duration: 10s;
+  }
+  .metal:disabled::before { opacity: 0; }
+  @media (hover: hover) {
+    .metal:hover::before { animation-duration: 3.5s; }
+    .metal-thin:hover::before { animation-duration: 5s; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .metal::before { animation: none; }
+  }
+}

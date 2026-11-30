@@ -74,7 +74,7 @@ export function StickyBuyBar({
           type="button"
           onClick={onAdd}
           aria-label={`Add ${amount} to basket`}
-          className="min-h-[52px] shrink-0 rounded-full bg-velvet-sheen px-5 text-[16px] font-semibold text-white lg:min-w-[300px] lg:px-6 lg:text-[17px]"
+          className="metal metal-thin min-h-[52px] shrink-0 rounded-full bg-velvet-sheen px-5 text-[16px] font-semibold text-white lg:min-w-[300px] lg:px-6 lg:text-[17px]"
         >
           Add to basket
         </button>

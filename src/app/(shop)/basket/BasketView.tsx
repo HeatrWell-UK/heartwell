@@ -206,7 +206,7 @@ export function BasketView({ offers }: { offers: ShopOffers }) {
           {offer.short > 0 && <MinimumNote short={offer.short} minimum={offers.minOrder} subtotal={basket.subtotal} />}
           {canCheckout ? (
             <span className="hidden lg:block">
-              <ButtonLink href="/checkout" block>
+              <ButtonLink href="/checkout" block className="metal metal-thin">
                 Go to checkout
               </ButtonLink>
             </span>
@@ -249,7 +249,7 @@ export function BasketView({ offers }: { offers: ShopOffers }) {
             context="basket-bar"
             label="Ask about your basket on WhatsApp"
           />
-          <ButtonLink href="/checkout" className="min-h-[52px] flex-1 px-5 text-[16px]">
+          <ButtonLink href="/checkout" className="metal metal-thin min-h-[52px] flex-1 px-5 text-[16px]">
             Go to checkout
           </ButtonLink>
         </div>

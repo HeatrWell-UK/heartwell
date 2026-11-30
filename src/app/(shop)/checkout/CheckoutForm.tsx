@@ -592,7 +592,7 @@ export function CheckoutForm({ settings, windowLabel, earliestDate, latestDate, 
             <button
               type="submit"
               disabled={placing || address.outcome.kind === 'quote' || short > 0}
-              className="min-h-[52px] flex-1 rounded-full bg-velvet-sheen px-5 text-[16px] font-semibold text-white disabled:bg-none disabled:bg-line-soft disabled:text-slate"
+              className="metal metal-thin min-h-[52px] flex-1 rounded-full bg-velvet-sheen px-5 text-[16px] font-semibold text-white disabled:bg-none disabled:bg-line-soft disabled:text-slate"
             >
               {placing ? 'Placing your order…' : 'Place order'}
             </button>
@@ -660,7 +660,7 @@ export function CheckoutForm({ settings, windowLabel, earliestDate, latestDate, 
         <button
           type="submit"
           disabled={placing || address.outcome.kind === 'quote' || short > 0}
-          className="hidden min-h-14 w-full items-center justify-center gap-2 rounded-full bg-velvet-sheen px-6 text-[17px] lg:flex font-semibold text-white disabled:bg-none disabled:bg-line-soft disabled:text-slate"
+          className="metal metal-thin hidden min-h-14 w-full items-center justify-center gap-2 rounded-full bg-velvet-sheen px-6 text-[17px] lg:flex font-semibold text-white disabled:bg-none disabled:bg-line-soft disabled:text-slate"
         >
           <LockSimpleIcon aria-hidden="true" size={20} />
           {placing ? 'Placing your order…' : 'Place order: pay on delivery'}

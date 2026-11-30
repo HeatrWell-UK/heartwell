@@ -443,7 +443,7 @@ export function ProductPurchase({
               type="button"
               onClick={addToBasket}
               disabled={!variant}
-              className={buttonClasses({ variant: 'primary', block: true })}
+              className={buttonClasses({ variant: 'primary', block: true, className: 'metal metal-thin' })}
             >
               {variant ? 'Add to basket' : 'Not available to order online'}
             </button>
