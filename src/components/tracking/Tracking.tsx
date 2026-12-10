@@ -14,7 +14,7 @@ import { isPrivatePath, liveAllowed, TRACKING, type TrackingMode } from '@/confi
 import { parseConsent } from '@/lib/tracking/consent'
 import { captureQa, captureTouch, consentStore, flushWithdrawals, isQaVisit, isStaffDevice, noteArrival, noteVisit, visitIds } from '@/lib/tracking/browser'
 import { redactedLocation } from '@/lib/tracking/redact'
-import { ConsentBanner, ConsentModal, ConsentSettings, consentLayout } from './ConsentBanner'
+import { ConsentBanner, ConsentModal, ConsentSettings, consentAskable, consentLayout } from './ConsentBanner'
 
 function loadPixel(pixelId: string, externalId: string | null) {
   if (window.fbq) return
@@ -126,7 +126,7 @@ export function Tracking({ mode }: { mode: TrackingMode }) {
     window.gtag?.('event', 'page_view', { page_location: redactedLocation(window.location.href), page_title: document.title })
   }, [pathname, consent.analytics])
 
-  const askable = APP_ENV !== 'production' || Boolean(TRACKING.metaPixelId || TRACKING.ga4Id)
+  const askable = consentAskable()
   // The server draws the banner for everyone, so it's there at first paint; a
   // stored choice hides it before then (consentFlagScript) and removes it here.
   return (

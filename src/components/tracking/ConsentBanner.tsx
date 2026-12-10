@@ -7,6 +7,8 @@ import { Sheet } from '@/components/ui/Sheet'
 import { buttonClasses } from '@/components/ui/Button'
 import { saveConsent } from '@/lib/tracking/browser'
 import { ACCEPT_ALL, ESSENTIAL_ONLY, type Consent, type ConsentChoice } from '@/lib/tracking/consent'
+import { APP_ENV } from '@/config/env'
+import { TRACKING } from '@/config/tracking'
 
 /**
  * Run 19: where the cookie question appears. A centred card on browsing pages (home,
@@ -14,6 +16,9 @@ import { ACCEPT_ALL, ESSENTIAL_ONLY, type Consent, type ConsentChoice } from '@/
  * checkout, so buying is never blocked (and on the cookie and privacy pages, so the policy stays readable). Private pages never ask (Tracking.tsx).
  */
 export const consentLayout = (path: string): 'modal' | 'bar' => (/^\/(basket|checkout|cookies|privacy)(\/|$)/.test(path) ? 'bar' : 'modal')
+
+/** Whether this site asks the cookie question at all (no tags configured on live: nothing to ask). */
+export const consentAskable = () => APP_ENV !== 'production' || Boolean(TRACKING.metaPixelId || TRACKING.ga4Id)
 
 /** The centred cookie question (Run 19). Two equal one-tap answers; Escape means Essential only. */
 export function ConsentModal({ onChoose }: { onChoose: () => void }) {
