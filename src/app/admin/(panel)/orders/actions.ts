@@ -172,6 +172,12 @@ const MESSAGES: Record<string, string> = {
   BAD_WINDOW: 'Choose how far either side of the time to look.',
   BAD_DEPOSIT: 'Enter the deposit in pounds, like 100.',
   DEPOSIT_TOO_HIGH: 'The deposit can’t be more than the order’s total.',
+  ENQUIRY_TAKEN: 'That WhatsApp tap is already linked to another order. One tap belongs to one order.',
+  ORDER_HAS_ENQUIRY: 'This order already has a WhatsApp tap linked. Unlink it first if it was wrong.',
+  OUTSIDE_WINDOW: 'That tap is more than 5 minutes from the first-contact time you gave.',
+  NOTE_REQUIRED: 'Say how you know (a short note) before confirming.',
+  NOT_ELIGIBLE: 'This order can’t use that link (see the reason shown).',
+  NOT_FOUND: 'Unknown order.',
 }
 
 export async function saveOrderEdit(id: string, input: unknown): Promise<FormResult> {
@@ -277,7 +283,12 @@ export async function linkOrderVisit(id: string, raw: string): Promise<{ ok: boo
   if (await adminGuard()) return { ok: false, message: MESSAGES.NOT_AUTHORISED! }
   const reference = raw.trim().toUpperCase()
   if (referenceKind(reference) === 'invalid') return { ok: false, message: MESSAGES.BAD_VISIT_REFERENCE! }
-  const { data, error } = await (await createClient()).rpc('link_order_visit', { p_order_id: id, p_reference: reference })
+  // Run 19B: a WhatsApp reference given by the customer is an exact match, recorded in the audit trail.
+  const db = await createClient()
+  const { data, error } =
+    referenceKind(reference) === 'whatsapp'
+      ? await db.rpc('link_whatsapp_enquiry', { p_order_id: id, p_reference: reference, p_method: 'exact_reference' })
+      : await db.rpc('link_order_visit', { p_order_id: id, p_reference: reference })
   if (error) return { ok: false, message: MESSAGES[codeOf(error.message)] ?? `Couldn’t link it: ${error.message}` }
   revalidatePath(`/admin/orders/${id}`)
   const linked = data as { reference?: string | null; from_ad?: boolean } | null
@@ -301,4 +312,65 @@ export async function askForReview(id: string): Promise<{ ok: boolean; message: 
   const sent = await sendReviewRequest(data as unknown as ReviewRequestRow)
   revalidatePath(`/admin/orders/${id}`)
   return sent === 'sent' ? { ok: true, message: 'Review email sent.' } : { ok: false, message: 'The email didn’t send. See Status for email problems.' }
+}
+
+// WhatsApp first contact (Run 19B) ------------------------------------------------
+
+export interface WaCandidate {
+  reference: string
+  created_at: string
+  seconds_from_contact: number
+  product_name: string | null
+  page_context: string | null
+  product_match: boolean
+  taken_by_other: boolean
+  linked_here: boolean
+  has_consented_visit: boolean
+}
+
+const WaInput = z.object({
+  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  time: z.string().regex(/^\d{2}:\d{2}(:\d{2})?$/),
+  zone: z.enum(['uk', 'pk']),
+})
+
+/** WhatsApp taps within 5 minutes either side of the supervisor's first-contact time. */
+export async function findWhatsappCandidates(
+  id: string,
+  input: unknown,
+): Promise<{ ok: true; firstContactAt: string; candidates: WaCandidate[] } | { ok: false; message: string }> {
+  if (!UUID.test(id)) return { ok: false, message: 'Unknown order.' }
+  const parsed = WaInput.safeParse(input)
+  if (!parsed.success) return { ok: false, message: MESSAGES.BAD_TIME! }
+  if (await adminGuard()) return { ok: false, message: MESSAGES.NOT_AUTHORISED! }
+  const { data, error } = await (await createClient()).rpc('whatsapp_candidates', { p_order_id: id, p_input: parsed.data })
+  if (error) return { ok: false, message: MESSAGES[codeOf(error.message)] ?? `Couldn’t search: ${error.message}` }
+  const d = data as unknown as { first_contact_at: string; candidates: WaCandidate[] }
+  return { ok: true, firstContactAt: d.first_contact_at, candidates: d.candidates ?? [] }
+}
+
+/** Staff confirm one candidate. The database re-checks the 5-minute window and that nobody else has it. */
+export async function linkWhatsappCandidate(id: string, reference: string, firstContactAt: string): Promise<{ ok: boolean; message: string }> {
+  if (!UUID.test(id)) return { ok: false, message: 'Unknown order.' }
+  if (referenceKind(reference) !== 'whatsapp' || Number.isNaN(Date.parse(firstContactAt))) return { ok: false, message: MESSAGES.BAD_VISIT_REFERENCE! }
+  if (await adminGuard()) return { ok: false, message: MESSAGES.NOT_AUTHORISED! }
+  const { error } = await (await createClient()).rpc('link_whatsapp_enquiry', {
+    p_order_id: id,
+    p_reference: reference.toUpperCase(),
+    p_method: 'first_contact_window',
+    p_first_contact_at: firstContactAt,
+  })
+  if (error) return { ok: false, message: MESSAGES[codeOf(error.message)] ?? `Couldn’t link it: ${error.message}` }
+  revalidatePath(`/admin/orders/${id}`)
+  return { ok: true, message: `Linked ${reference.toUpperCase()} (staff-confirmed candidate).` }
+}
+
+/** Staff confirm the order's own consented visit when it has no timed touch (Run 19B, HW-100150 case). */
+export async function confirmOwnVisit(id: string, note: string): Promise<{ ok: boolean; message: string }> {
+  if (!UUID.test(id)) return { ok: false, message: 'Unknown order.' }
+  if (await adminGuard()) return { ok: false, message: MESSAGES.NOT_AUTHORISED! }
+  const { error } = await (await createClient()).rpc('confirm_own_visit', { p_order_id: id, p_note: note.slice(0, 300) })
+  if (error) return { ok: false, message: MESSAGES[codeOf(error.message)] ?? `Couldn’t confirm: ${error.message}` }
+  revalidatePath(`/admin/orders/${id}`)
+  return { ok: true, message: 'Visit confirmed. The order’s source now shows that ad. Nothing was sent to Meta.' }
 }

@@ -43,6 +43,7 @@ export interface OutboxRow {
 export const GA4_WINDOW_MS = 71 * 60 * 60 * 1000
 export const tooOldForGa4 = (time: Date, now = new Date()) => now.getTime() - time.getTime() >= GA4_WINDOW_MS
 export const GA4_TOO_OLD = 'more than 72 hours old (GA4 would date it today)'
+export const GA4_MANUAL = 'manual order: no Analytics consent recorded'
 
 export type Built = { platform: 'meta' | 'ga4'; payload: Record<string, unknown> } | { skip: string }
 
@@ -85,6 +86,8 @@ export function buildConversion(row: OutboxRow, siteUrl: string, now = new Date(
 
   if (row.platform === 'ga4') {
     if (!o.ga_client_id) return { skip: 'consented Google Analytics identifier not recorded' }
+    // Only website checkout records Analytics consent with the client id (Run 19B).
+    if (o.source !== 'website') return { skip: GA4_MANUAL }
     if (!o.confirmed_at) return { skip: 'not confirmed' }
     // GA4 dates an event older than 72 hours to the moment it arrives, which would
     // move the sale forward in time (Run 19): such a purchase is closed, not re-dated.

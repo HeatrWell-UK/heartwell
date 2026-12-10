@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { matchesKind, previewFor, receiptLine, timeLeft, verificationDue, type ClassifiedRow } from '@/lib/admin/conversions'
+import { BATCH_CAP, CLASS_FILTERS, CLASS_LABEL, matchesKind, previewFor, receiptLine, timeLeft, verificationDue, type ClassifiedRow } from '@/lib/admin/conversions'
+import { metaAccepted } from '@/lib/tracking/meta-accept'
 
 const NOW = new Date('2026-12-10T12:00:00Z')
 const row = (over: Partial<ClassifiedRow>): ClassifiedRow => ({
@@ -39,10 +40,11 @@ describe('Run 19 conversion console', () => {
       row({ reference: 'HW-8', outbox_id: null }),
     ]
     const p = previewFor(rows, 'purchase')
-    expect(p.eligible.map((r) => r.reference)).toEqual(['HW-1', 'HW-2'])
+    expect(p.batch.map((r) => r.reference)).toEqual(['HW-1', 'HW-2'])
+    expect(p.later).toBe(0)
     expect(p.excluded).toEqual({ consent_missing: 1, needs_verification: 1 })
-    expect(previewFor(rows, 'ga4').eligible.map((r) => r.reference)).toEqual(['HW-7'])
-    expect(previewFor(rows, 'delivered').eligible).toEqual([])
+    expect(previewFor(rows, 'ga4').batch.map((r) => r.reference)).toEqual(['HW-7'])
+    expect(previewFor(rows, 'delivered').batch).toEqual([])
   })
 
   it('lists orders to verify while their window is still open', () => {
@@ -63,11 +65,53 @@ describe('Run 19 conversion console', () => {
     expect(timeLeft(null, NOW)).toBe('—')
   })
 
-  it('reports what the server queued, what it left out, and whether to press again', () => {
-    expect(receiptLine({ queued: [], excluded: {}, still_eligible: 0 })).toBe('Nothing was ready to send.')
-    expect(receiptLine({ queued: [{ ref: 'HW-1', event: 'meta:Purchase' }], excluded: { consent_missing: 3, expired: 0 }, still_eligible: 2 })).toBe(
-      '1 event queued: the sender takes them within a minute. Not included: No consent recorded 3. 2 more ready: press again.',
+  it('reports queued (not accepted), refused and the next batch', () => {
+    expect(receiptLine({ queued: [], refused: [], remaining: 0, requested: 1 })).toBe('Nothing was queued.')
+    expect(
+      receiptLine({ queued: [{ id: 'o1', ref: 'HW-1', event: 'meta:Purchase' }], refused: [{ id: 'o2', reason: 'order cancelled' }], remaining: 2, requested: 2 }),
+    ).toBe('1 event queued (not accepted yet): the sender takes them within a minute. 1 refused on re-check. 2 more ready: review and confirm the next batch.')
+  })
+})
+
+describe('Run 19B ledger and exact batches', () => {
+  it('caps a batch at 25, oldest-expiring first, and says how many wait', () => {
+    const rows = Array.from({ length: 30 }, (_, i) =>
+      row({ reference: `HW-${100 + i}`, outbox_id: `o${i}`, expires_at: new Date(Date.UTC(2026, 11, 11, 0, 30 - i)).toISOString() }),
     )
+    const p = previewFor(rows, 'purchase')
+    expect(BATCH_CAP).toBe(25)
+    expect(p.batch).toHaveLength(25)
+    expect(p.later).toBe(5)
+    expect(p.batch[0]!.reference).toBe('HW-129')
+    expect(new Set(p.batch.map((b) => b.outbox_id)).size).toBe(25)
+  })
+
+  it('never lists settled ledger classes as left out, but does list the missing and the stuck', () => {
+    const rows = [
+      row({ class: 'accepted' }),
+      row({ class: 'cancelled' }),
+      row({ class: 'not_yet' }),
+      row({ class: 'missing_queue', outbox_id: null }),
+      row({ class: 'in_progress' }),
+      row({ class: 'expired' }),
+    ]
+    expect(previewFor(rows, 'purchase').excluded).toEqual({ missing_queue: 1, in_progress: 1, expired: 1 })
+  })
+
+  it('labels every class and offers a filter for each', () => {
+    for (const c of CLASS_FILTERS) expect(CLASS_LABEL[c]).toBeTruthy()
+    expect(CLASS_LABEL.in_progress).toMatch(/not accepted/)
+    expect(CLASS_LABEL.accepted).toMatch(/Meta/)
+  })
+
+  it('treats a Meta reply as accepted only when events_received covers what was sent', () => {
+    expect(metaAccepted({ events_received: 1, fbtrace_id: 'x' }, 1)).toBe(true)
+    expect(metaAccepted({ events_received: 0 }, 1)).toBe(false)
+    expect(metaAccepted({ events_received: 1 }, 2)).toBe(false)
+    expect(metaAccepted({ fbtrace_id: 'x' }, 1)).toBe(false)
+    expect(metaAccepted(null, 1)).toBe(false)
+    expect(metaAccepted([], 1)).toBe(false)
+    expect(metaAccepted({ events_received: 1 }, 0)).toBe(false)
   })
 })
 

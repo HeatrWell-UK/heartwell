@@ -251,6 +251,9 @@ describe('conversions from the outbox', () => {
     expect(stale).toEqual({ skip: 'more than 72 hours old (GA4 would date it today)' })
     const fresh = buildConversion(row({ platform: 'ga4', event_name: 'purchase' }, order({ confirmed_at: new Date(NOW.getTime() - 70 * 3600_000).toISOString() })), 'https://example.test', NOW)
     expect(fresh).not.toHaveProperty('skip')
+    // Run 19B: a manual order has no Analytics consent record, even with a client id.
+    const manual = buildConversion(row({ platform: 'ga4', event_name: 'purchase' }, order({ source: 'whatsapp' })), 'https://example.test', NOW)
+    expect(manual).toEqual({ skip: 'manual order: no Analytics consent recorded' })
     if ('skip' in b) throw new Error(b.skip)
     expect(b.payload).toMatchObject({ client_id: '1.2', events: [{ name: 'purchase', params: { transaction_id: 'pe-1', value: 799 } }] })
   })

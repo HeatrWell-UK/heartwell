@@ -45,6 +45,8 @@ export const getTrackingSettings = unstable_cache(
   { revalidate: 300, tags: [SETTINGS_TAG] },
 )
 
+import { metaAccepted } from './meta-accept'
+
 export interface SendResult {
   ok: boolean
   status: number
@@ -65,7 +67,8 @@ export async function sendToMeta(events: object[], mode: 'test' | 'live'): Promi
       signal: AbortSignal.timeout(10_000),
     })
     const body = (await res.json().catch(() => null)) as Json | null
-    return { ok: res.ok, status: res.status, body }
+    // Run 19B: a 200 alone is not acceptance. Meta must say it received the events.
+    return { ok: res.ok && metaAccepted(body, events.length), status: res.status, body }
   } catch (e) {
     return failure(e)
   }

@@ -8,6 +8,7 @@ import { ActButton } from '@/components/admin/ActButton'
 import { EditOrderPanel } from '@/components/admin/OrderForms'
 import { LinkVisitForm } from '@/components/admin/LinkVisitForm'
 import { VisitCard } from '@/components/admin/VisitFinder'
+import { OwnVisitConfirm, WhatsappFirstContact, type OwnVisitCheck } from '@/components/admin/SourceTools'
 import type { FoundVisit } from '@/lib/admin/visits'
 import { getOrder, lineOption, orderPickers } from '@/lib/admin/load-orders'
 import { ALLOWED_MOVES, canHold, dualTime, HOLD_REASONS, holdMessage, isStatus, NEXT_STEP, stageAheadOfStatus, STATUS_LABEL, statusMessage, whatsAppTo, type OrderStatus } from '@/lib/admin/orders'
@@ -79,6 +80,10 @@ export default async function OrderPage({ params, searchParams }: Props) {
     // Run 6 recovery: every signal for this order, for the always-visible status panel.
     db.from('conversion_outbox').select('platform, event_name, status, skip_reason, sent_at').eq('order_id', order.id),
   ])
+  // Run 19B: staff-confirmed source links and their audit trail.
+  const [ownVisit, sourceLog] = await Promise.all([db.rpc('own_visit_check', { p_order_id: order.id }), db.rpc('order_source_log', { p_order_id: order.id })])
+  const ownCheck = (ownVisit.data ?? { eligible: false }) as unknown as OwnVisitCheck
+  const audit = ((sourceLog.data ?? []) as unknown as { at: string; kind: string; method: string; confidence: string; reference: string | null }[])
   const linkedVisit = ((visitResult?.data as { visits?: FoundVisit[] } | null)?.visits ?? [])[0] ?? null
   const manualOrder = order.source === 'whatsapp' || order.source === 'phone'
   const purchase = purchaseResult.data
@@ -536,8 +541,24 @@ export default async function OrderPage({ params, searchParams }: Props) {
           (purchaseGone ? (
             <p className="mt-3 text-sm text-zinc-600">Meta has this order’s Purchase, so its website visit stays as it is.</p>
           ) : (
-            <LinkVisitForm orderId={order.id} current={linkedVisit?.reference ?? ''} isTest={order.is_test} contactHint={order.customer_email || order.customer_phone} />
+            <>
+              <LinkVisitForm orderId={order.id} current={linkedVisit?.reference ?? ''} isTest={order.is_test} contactHint={order.customer_email || order.customer_phone} />
+              {!order.whatsapp_reference && <WhatsappFirstContact orderId={order.id} />}
+            </>
           ))}
+        {!manualOrder && <OwnVisitConfirm orderId={order.id} check={ownCheck} />}
+        {audit.length > 0 && (
+          <details className="mt-3 text-xs text-zinc-600">
+            <summary className="cursor-pointer font-semibold">Source changes ({audit.length})</summary>
+            <ul className="mt-1 flex flex-col gap-1">
+              {audit.map((a, i) => (
+                <li key={i}>
+                  {dualTime(a.at)?.uk} UK · {a.kind.replace('_', ' ')} · {a.method.replaceAll('_', ' ')} ({a.confidence.replaceAll('_', ' ')}){a.reference ? ` · ${a.reference}` : ''}
+                </li>
+              ))}
+            </ul>
+          </details>
+        )}
         <form action={setAttribution} className="mt-3 flex flex-col gap-2 sm:flex-row">
           <input type="hidden" name="id" value={order.id} />
           <label htmlFor="src" className="sr-only">

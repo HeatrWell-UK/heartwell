@@ -1,21 +1,28 @@
-// Run 19: the conversion console's pure side. The database classifies every
-// conversion (private.conversion_classify) and staff press "Send eligible"
-// (admin_send_eligible); this file only groups and words what it returns, so
-// the page and the tests agree. Nothing here decides eligibility.
+// Run 19 / 19B: the conversion console's pure side. The database keeps a
+// ledger of every event each real order should have (private.conversion_classify)
+// and queues only the exact ids staff approve (admin_send_selected). This file
+// only groups and words what it returns, so the page and the tests agree.
+// Nothing here decides eligibility.
 
 export type ConversionClass =
   | 'eligible'
+  | 'accepted'
   | 'sent'
   | 'needs_verification'
+  | 'missing_queue'
   | 'on_hold'
   | 'consent_missing'
   | 'expired'
   | 'failed'
   | 'in_progress'
-  | 'not_ready'
+  | 'not_yet'
+  | 'cancelled'
   | 'skipped'
 
 export type SendKind = 'purchase' | 'delivered' | 'ga4' | 'all'
+
+/** At most this many events per confirmation; the oldest-expiring go first. */
+export const BATCH_CAP = 25
 
 export interface ClassifiedRow {
   outbox_id: string | null
@@ -36,30 +43,51 @@ export interface DispatchLog {
   kind: SendKind
   queued: number
   queued_refs: { ref: string; event: string }[]
-  excluded: Record<string, number>
+  excluded: Record<string, unknown>
 }
 
-export interface SendResult {
-  queued: { ref: string; event: string }[]
-  excluded: Record<string, number>
-  still_eligible: number
+export interface SelectedResult {
+  queued: { id: string; ref: string; event: string }[]
+  refused: { id: string; ref?: string; event?: string; reason: string }[]
+  remaining: number
+  requested: number
 }
 
 export const CLASS_LABEL: Record<ConversionClass, string> = {
   eligible: 'Ready to send',
-  sent: 'Sent',
+  accepted: 'Accepted by Meta',
+  sent: 'Sent (no receipt)',
   needs_verification: 'Needs staff verification',
+  missing_queue: 'Missing from the queue',
   on_hold: 'Order on hold',
   consent_missing: 'No consent recorded',
   expired: 'Too old (expired)',
   failed: 'Failed, retrying',
-  in_progress: 'Sending now',
-  not_ready: 'Not ready yet',
+  in_progress: 'Queued, not accepted yet',
+  not_yet: 'Not applicable yet',
+  cancelled: 'Order cancelled',
   skipped: 'Closed',
 }
 
 /** Filters shown on the page, in order. */
-export const CLASS_FILTERS: ConversionClass[] = ['eligible', 'needs_verification', 'sent', 'on_hold', 'consent_missing', 'expired', 'failed', 'in_progress', 'skipped']
+export const CLASS_FILTERS: ConversionClass[] = [
+  'eligible',
+  'needs_verification',
+  'missing_queue',
+  'in_progress',
+  'failed',
+  'accepted',
+  'sent',
+  'on_hold',
+  'consent_missing',
+  'expired',
+  'not_yet',
+  'cancelled',
+  'skipped',
+]
+
+/** Classes that count as settled; they never appear under "Not included". */
+const SETTLED: ConversionClass[] = ['eligible', 'accepted', 'sent', 'skipped', 'cancelled', 'not_yet']
 
 export const KIND_LABEL: Record<SendKind, string> = {
   purchase: 'Purchases (Meta)',
@@ -75,21 +103,25 @@ export function matchesKind(r: Pick<ClassifiedRow, 'platform' | 'event_name'>, k
   return r.platform === 'ga4'
 }
 
-/** What one press of a kind would queue now (the server checks each row again under a lock). */
+/**
+ * The batch one confirmation would cover: at most BATCH_CAP eligible events,
+ * oldest-expiring first. Only these exact ids are sent to the server, which
+ * re-checks each one and never adds others.
+ */
 export function previewFor(rows: ClassifiedRow[], kind: SendKind) {
   const scoped = rows.filter((r) => matchesKind(r, kind))
-  const eligible = scoped
+  const all = scoped
     .filter((r) => r.class === 'eligible' && r.outbox_id)
     .sort((a, b) => (a.expires_at ?? '').localeCompare(b.expires_at ?? ''))
   const excluded: Partial<Record<ConversionClass, number>> = {}
   for (const r of scoped) {
-    if (r.class === 'eligible' || r.class === 'sent' || r.class === 'skipped') continue
+    if (SETTLED.includes(r.class)) continue
     excluded[r.class] = (excluded[r.class] ?? 0) + 1
   }
-  return { eligible, excluded }
+  return { batch: all.slice(0, BATCH_CAP), later: Math.max(0, all.length - BATCH_CAP), excluded }
 }
 
-/** Staff can still act on these: verify the order before Meta's 7 days run out. */
+/** Staff can still act on these: verify the order before the window closes. */
 export function verificationDue(rows: ClassifiedRow[], now = new Date()) {
   return rows
     .filter((r) => r.class === 'needs_verification' && r.expires_at && Date.parse(r.expires_at) > now.getTime())
@@ -106,14 +138,14 @@ export function timeLeft(expiresAt: string | null, now = new Date()): string {
   return `${Math.floor(h / 24)} days left`
 }
 
-/** One line for the receipt after a press. */
-export function receiptLine(r: SendResult): string {
+/**
+ * One line for the receipt after a press. Queued is not accepted: the sender
+ * reports Meta's receipt (events_received) in the table afterwards.
+ */
+export function receiptLine(r: SelectedResult): string {
   const n = r.queued.length
-  const head = n === 0 ? 'Nothing was ready to send.' : `${n} ${n === 1 ? 'event' : 'events'} queued: the sender takes them within a minute.`
-  const left = Object.entries(r.excluded)
-    .filter(([, v]) => v > 0)
-    .map(([k, v]) => `${CLASS_LABEL[k as ConversionClass] ?? k} ${v}`)
-    .join(', ')
-  const more = r.still_eligible > 0 ? ` ${r.still_eligible} more ready: press again.` : ''
-  return `${head}${left ? ` Not included: ${left}.` : ''}${more}`
+  const head = n === 0 ? 'Nothing was queued.' : `${n} ${n === 1 ? 'event' : 'events'} queued (not accepted yet): the sender takes them within a minute.`
+  const refused = r.refused.length ? ` ${r.refused.length} refused on re-check.` : ''
+  const more = r.remaining > 0 ? ` ${r.remaining} more ready: review and confirm the next batch.` : ''
+  return `${head}${refused}${more}`
 }

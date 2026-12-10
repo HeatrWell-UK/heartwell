@@ -2134,7 +2134,8 @@ export type Database = {
         Args: { p_action: string; p_id: string }
         Returns: Json
       }
-      admin_send_eligible: { Args: { p_kind: string }; Returns: Json }
+      admin_send_selected: { Args: { p_kind: string; p_ids: string[] }; Returns: Json }
+      admin_requeue_missing: { Args: { p_order_id: string; p_platform: string; p_event: string }; Returns: Json }
       admin_review_request: { Args: { p_order_id: string }; Returns: Json }
       admin_save_product: { Args: { p: Json }; Returns: Json }
       admin_save_season: { Args: { p_input: Json }; Returns: Json }
@@ -2216,6 +2217,14 @@ export type Database = {
         Args: { p_order_id: string; p_reference: string }
         Returns: Json
       }
+      link_whatsapp_enquiry: {
+        Args: { p_order_id: string; p_reference: string; p_method: string; p_first_contact_at?: string }
+        Returns: Json
+      }
+      whatsapp_candidates: { Args: { p_order_id: string; p_input: Json }; Returns: Json }
+      own_visit_check: { Args: { p_order_id: string }; Returns: Json }
+      confirm_own_visit: { Args: { p_order_id: string; p_note: string }; Returns: Json }
+      order_source_log: { Args: { p_order_id: string }; Returns: Json }
       newsletter_confirm: { Args: { p_token: string }; Returns: Json }
       newsletter_subscribe: {
         Args: { p_email: string; p_ip?: string; p_user_agent?: string }
