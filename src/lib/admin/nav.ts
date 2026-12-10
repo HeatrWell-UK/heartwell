@@ -61,7 +61,7 @@ export const ADMIN_GROUPS: NavGroup[] = [
     key: 'marketing',
     label: 'Marketing',
     items: [
-      { href: '/admin/meta', label: 'Meta signals', note: 'Purchase and delivery events: sent, held, skipped', icon: 'meta' },
+      { href: '/admin/meta', label: 'Conversions', note: 'Meta and GA4 purchases and deliveries: send eligible, why others wait', icon: 'meta' },
       { href: '/admin/tracking', label: 'Tracking & GA4', note: 'Tracking mode, GA4 and the send queue', icon: 'tracking' },
       { href: '/admin/ad-links', label: 'Ad links', note: 'Catalogue feed and links for your ads', icon: 'links' },
     ],

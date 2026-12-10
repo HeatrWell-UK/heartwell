@@ -14,7 +14,7 @@ import { isPrivatePath, liveAllowed, TRACKING, type TrackingMode } from '@/confi
 import { parseConsent } from '@/lib/tracking/consent'
 import { captureQa, captureTouch, consentStore, isQaVisit, isStaffDevice, noteArrival, noteVisit, visitIds } from '@/lib/tracking/browser'
 import { redactedLocation } from '@/lib/tracking/redact'
-import { ConsentBanner, ConsentSettings } from './ConsentBanner'
+import { ConsentBanner, ConsentModal, ConsentSettings, consentLayout } from './ConsentBanner'
 
 function loadPixel(pixelId: string, externalId: string | null) {
   if (window.fbq) return
@@ -126,7 +126,7 @@ export function Tracking({ mode }: { mode: TrackingMode }) {
   // stored choice hides it before then (consentFlagScript) and removes it here.
   return (
     <>
-      {askable && consent.at === null && !isPrivatePath(pathname) && !settingsOpen && <ConsentBanner onChoose={() => setSettingsOpen(true)} />}
+      {askable && consent.at === null && !isPrivatePath(pathname) && !settingsOpen && (consentLayout(pathname) === 'modal' ? <ConsentModal onChoose={() => setSettingsOpen(true)} /> : <ConsentBanner onChoose={() => setSettingsOpen(true)} />)}
       {/* Remounted each time it opens, so it starts from the saved choice. */}
       <ConsentSettings key={settingsOpen ? 'open' : 'closed'} open={settingsOpen} onClose={() => setSettingsOpen(false)} current={consent} />
     </>

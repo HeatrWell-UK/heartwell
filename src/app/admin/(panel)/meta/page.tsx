@@ -3,78 +3,94 @@ import Link from 'next/link'
 import { OrderStatusBadge, Tag } from '@/components/admin/OrderBits'
 import { createClient } from '@/lib/supabase/server'
 import { dualTime } from '@/lib/admin/workstation'
-import { purchaseWindow, purchaseWindowText } from '@/lib/tracking/purchase-window'
 import { formatPrice } from '@/lib/format'
+import {
+  CLASS_FILTERS,
+  CLASS_LABEL,
+  previewFor,
+  timeLeft,
+  verificationDue,
+  type ClassifiedRow,
+  type ConversionClass,
+  type DispatchLog,
+  type SendKind,
+} from '@/lib/admin/conversions'
+import { SendEligible, type KindPreview } from './SendEligible'
 
-export const metadata: Metadata = { title: 'Meta signals' }
+export const metadata: Metadata = { title: 'Conversions' }
 export const dynamic = 'force-dynamic'
 
-// Admin → Meta signals (Run 4): the Purchase and OrderDelivered ledger from
-// conversion_outbox with each order's state, staff verification, consent,
-// source evidence, Meta's 7-day window and Meta's own receipt. Read-only:
-// Send / Hold / Don't send stay on the order page, where the server checks
-// eligibility again. A Purchase goes only for a staff-verified, consented,
-// genuine order within 7 days; sent events can't be withdrawn.
+// Admin → Meta signals, now the conversion console (Run 19). The database
+// classifies every Meta Purchase, Meta OrderDelivered and GA4 purchase, plus
+// consented confirmed orders with nothing queued yet (they need staff
+// verification), and says why each one can or can't go. "Send eligible"
+// queues ready ones per kind; single Send / Hold / Don't send stay on each order.
 
 type Params = Record<string, string | string[] | undefined>
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? ''
-const EVENTS = ['all', 'Purchase', 'OrderDelivered'] as const
-const STATUSES = ['all', 'sent', 'pending', 'held', 'failed', 'skipped'] as const
+const EVENTS = ['all', 'Purchase', 'OrderDelivered', 'ga4'] as const
+const EVENT_LABEL: Record<(typeof EVENTS)[number], string> = { all: 'All', Purchase: 'Meta Purchase', OrderDelivered: 'Meta delivered', ga4: 'GA4 purchase' }
 
-interface Row {
+interface OutboxExtra {
   id: string
-  event_name: string
-  status: string
   sent_at: string | null
-  skip_reason: string | null
-  error: string | null
   response: unknown
-  created_at: string
-  order: {
-    id: string
-    reference: string | null
-    status: string
-    total_amount: number
-    confirmed_at: string | null
-    confirmed_by: string | null
-    staff_verified_at: string | null
-    tracking_consent: string | null
-    is_test: boolean
-    fbclid: string | null
-    utm_source: string | null
-    manual_acquisition_source: string | null
-  } | null
+  error: unknown
+  order: { status: string; tracking_consent: string | null; fbclid: string | null; utm_source: string | null; utm_content: string | null; manual_acquisition_source: string | null } | null
 }
 
-function received(response: unknown): string | null {
-  if (!response || typeof response !== 'object') return null
+function received(platform: string, response: unknown): string {
+  if (platform === 'ga4') return 'Google took it (no reply body; delivery only)'
+  if (!response || typeof response !== 'object') return 'Sent'
   const r = response as Record<string, unknown>
   const n = r.events_received ?? (r.body as Record<string, unknown> | undefined)?.events_received
-  return typeof n === 'number' ? `Meta received ${n}` : null
+  return typeof n === 'number' ? `Meta received ${n}` : 'Sent'
 }
 
-export default async function MetaSignalsPage({ searchParams }: { searchParams: Promise<Params> }) {
+function source(o: OutboxExtra['order']): string {
+  if (!o) return 'Unknown'
+  const ad = o.utm_content?.match(/H0[1-6]/)?.[0]
+  if (o.fbclid || ad) return `Meta ad${ad ? ` ${ad}` : ''} (tracked)`
+  if (o.utm_source) return `Tag: ${o.utm_source}`
+  if (o.manual_acquisition_source) return `Staff said: ${o.manual_acquisition_source}`
+  return 'Unknown'
+}
+
+export default async function ConversionsPage({ searchParams }: { searchParams: Promise<Params> }) {
   const params = await searchParams
-  const event = (EVENTS as readonly string[]).includes(one(params.event)) ? one(params.event) : 'all'
-  const status = (STATUSES as readonly string[]).includes(one(params.status)) ? one(params.status) : 'all'
+  const event = (EVENTS as readonly string[]).includes(one(params.event)) ? (one(params.event) as (typeof EVENTS)[number]) : 'all'
+  const cls = (CLASS_FILTERS as string[]).includes(one(params.class)) ? (one(params.class) as ConversionClass) : null
   const q = one(params.q).trim().toUpperCase().slice(0, 30)
   const db = await createClient()
-  const { data, error } = await db
-    .from('conversion_outbox')
-    .select(
-      'id, event_name, status, sent_at, skip_reason, error, response, created_at, order:orders(id, reference, status, total_amount, confirmed_at, confirmed_by, staff_verified_at, tracking_consent, is_test, fbclid, utm_source, manual_acquisition_source)',
-    )
-    .eq('platform', 'meta')
-    .order('created_at', { ascending: false })
-    .range(0, 1999)
-  if (error) throw new Error(`Meta signals: ${error.message}`)
-  const all = (data ?? []) as unknown as Row[]
-  const rows = all.filter((r) => (event === 'all' || r.event_name === event) && (status === 'all' || r.status === status) && (!q || (r.order?.reference ?? '').includes(q)))
-  const count = (s: string) => all.filter((r) => (event === 'all' || r.event_name === event) && r.status === s).length
-  const sentCancelled = all.filter((r) => r.status === 'sent' && r.event_name === 'Purchase' && r.order && (r.order.status === 'cancelled' || !r.order.staff_verified_at))
-  const link = (change: Record<string, string>) => {
-    const s = new URLSearchParams({ ...(event !== 'all' ? { event } : {}), ...(status !== 'all' ? { status } : {}), ...(q ? { q } : {}), ...change })
-    for (const [k, v] of [...s.entries()]) if (v === 'all' || !v) s.delete(k)
+  const [overview, extras] = await Promise.all([
+    db.rpc('admin_conversion_overview'),
+    db
+      .from('conversion_outbox')
+      .select('id, sent_at, response, error, order:orders(status, tracking_consent, fbclid, utm_source, utm_content, manual_acquisition_source)')
+      .order('created_at', { ascending: false })
+      .range(0, 1999),
+  ])
+  if (overview.error) throw new Error(`Conversions: ${overview.error.message}`)
+  if (extras.error) throw new Error(`Conversions: ${extras.error.message}`)
+  const data = overview.data as unknown as { at: string; rows: ClassifiedRow[]; log: DispatchLog[] }
+  const all = data.rows ?? []
+  const byId = new Map(((extras.data ?? []) as unknown as OutboxExtra[]).map((x) => [x.id, x]))
+  const now = new Date(data.at)
+
+  const inEvent = (r: ClassifiedRow) => event === 'all' || (event === 'ga4' ? r.platform === 'ga4' : r.platform === 'meta' && r.event_name === event)
+  const rows = all.filter((r) => inEvent(r) && (!cls || r.class === cls) && (!q || (r.reference ?? '').includes(q)))
+  const count = (c: ConversionClass) => all.filter((r) => inEvent(r) && r.class === c).length
+  const previews: KindPreview[] = (['purchase', 'delivered', 'ga4', 'all'] as SendKind[]).map((kind) => {
+    const p = previewFor(all, kind)
+    return { kind, excluded: p.excluded, eligible: p.eligible.map((r) => ({ ref: r.reference ?? '—', event: `${r.platform}:${r.event_name}`, expiresAt: r.expires_at })) }
+  })
+  const due = verificationDue(all, now)
+  const link = (change: Record<string, string | null>) => {
+    const s = new URLSearchParams({ ...(event !== 'all' ? { event } : {}), ...(cls ? { class: cls } : {}), ...(q ? { q } : {}) })
+    for (const [k, v] of Object.entries(change)) {
+      if (!v || v === 'all') s.delete(k)
+      else s.set(k, v)
+    }
     const str = s.toString()
     return str ? `/admin/meta?${str}` : '/admin/meta'
   }
@@ -83,28 +99,56 @@ export default async function MetaSignalsPage({ searchParams }: { searchParams: 
   return (
     <div className="flex flex-col gap-6">
       <header className="flex flex-col gap-3">
-        <h1 className="font-display text-2xl font-bold tracking-tight lg:text-4xl">Meta signals</h1>
+        <h1 className="font-display text-2xl font-bold tracking-tight lg:text-4xl">Conversions</h1>
         <p className="text-[15px] text-zinc-600">
-          Purchase and delivery events for Meta. A Purchase goes only after <strong>staff verification</strong>, with advertising consent, within Meta’s 7 days, once. Skipped rows
-          (no consent, test, cancelled, too old) aren’t waiting for anything. Send, Hold and Don’t send are on each order, where the server checks again.
+          Meta Purchase, Meta delivered and GA4 purchase for every order, and why each can or can’t go. A Purchase needs <strong>staff verification</strong>; Meta needs advertising
+          consent and an event under 7 days old; GA4 needs the Analytics consent ID and a confirmation under 72 hours. Nothing is re-dated or sent twice.
         </p>
+      </header>
+
+      {due.length > 0 && (
+        <section role="note" aria-labelledby="verify-due" className="rounded-xl bg-amber-50 p-4 text-sm text-amber-950 ring-1 ring-amber-200">
+          <h2 id="verify-due" className="font-bold">
+            Verify these with the customer before Meta’s window closes
+          </h2>
+          <p className="mt-1">They have advertising consent. Their Purchase is queued only once staff verify the order (on its order page).</p>
+          <ul className="mt-2 flex flex-col gap-1">
+            {due.map((r) => (
+              <li key={r.order_id} className="flex flex-wrap gap-x-3">
+                <Link href={`/admin/orders/${r.order_id}`} className="font-mono font-semibold underline">
+                  {r.reference}
+                </Link>
+                <span>{formatPrice(Number(r.total))}</span>
+                <span className="font-semibold">{timeLeft(r.expires_at, now)}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <SendEligible previews={previews} />
+
+      <section className="flex flex-col gap-3">
         <nav aria-label="Event" className="flex flex-wrap gap-1.5">
           {EVENTS.map((e) => (
             <Link key={e} href={link({ event: e })} className={chip(event === e)}>
-              {e === 'all' ? 'All' : e === 'OrderDelivered' ? 'Delivered' : e}
+              {EVENT_LABEL[e]}
             </Link>
           ))}
         </nav>
-        <nav aria-label="Status" className="flex flex-wrap gap-1.5">
-          {STATUSES.map((s) => (
-            <Link key={s} href={link({ status: s })} className={chip(status === s)}>
-              {s === 'all' ? 'All' : s[0]!.toUpperCase() + s.slice(1)} {s !== 'all' && <span className="tabular-nums">{count(s)}</span>}
+        <nav aria-label="State" className="flex flex-wrap gap-1.5">
+          <Link href={link({ class: null })} className={chip(!cls)}>
+            All
+          </Link>
+          {CLASS_FILTERS.map((c) => (
+            <Link key={c} href={link({ class: c })} className={chip(cls === c)}>
+              {CLASS_LABEL[c]} <span className="tabular-nums">{count(c)}</span>
             </Link>
           ))}
         </nav>
         <form action="/admin/meta" className="flex flex-wrap gap-2">
           {event !== 'all' && <input type="hidden" name="event" value={event} />}
-          {status !== 'all' && <input type="hidden" name="status" value={status} />}
+          {cls && <input type="hidden" name="class" value={cls} />}
           <label htmlFor="meta-q" className="sr-only">
             Search by order reference
           </label>
@@ -113,24 +157,17 @@ export default async function MetaSignalsPage({ searchParams }: { searchParams: 
             Search
           </button>
         </form>
-      </header>
-
-      {sentCancelled.length > 0 && (
-        <p role="note" className="rounded-xl bg-amber-50 p-4 text-sm text-amber-900 ring-1 ring-amber-200">
-          {sentCancelled.length} Purchase {sentCancelled.length === 1 ? 'event was' : 'events were'} sent before staff verification became the rule, or for orders since cancelled. Meta
-          can’t take them back, and nothing is resent or “corrected” to make up for them.
-        </p>
-      )}
+      </section>
 
       <div className="overflow-x-auto rounded-xl bg-white ring-1 ring-zinc-200">
-        <table className="w-full min-w-[760px] text-left text-sm">
+        <table className="w-full min-w-[820px] text-left text-sm">
           <thead>
             <tr className="border-b border-zinc-200 text-xs uppercase tracking-wide text-zinc-500">
               <th className="p-3">Order</th>
               <th className="p-3">Event</th>
-              <th className="p-3">Signal</th>
-              <th className="p-3">Order state</th>
-              <th className="p-3">Verified</th>
+              <th className="p-3">State</th>
+              <th className="p-3">Why</th>
+              <th className="p-3">Order</th>
               <th className="p-3">Consent</th>
               <th className="p-3">Source evidence</th>
               <th className="p-3">Window / receipt</th>
@@ -138,35 +175,32 @@ export default async function MetaSignalsPage({ searchParams }: { searchParams: 
           </thead>
           <tbody>
             {rows.map((r) => {
-              const o = r.order
-              const w = purchaseWindow(o?.confirmed_at, new Date())
+              const x = r.outbox_id ? byId.get(r.outbox_id) : undefined
+              const err = x?.error ? JSON.stringify(x.error).slice(0, 140) : null
               return (
-                <tr key={r.id} className="border-b border-zinc-100 align-top last:border-0">
+                <tr key={`${r.outbox_id ?? r.order_id}-${r.platform}-${r.event_name}`} className="border-b border-zinc-100 align-top last:border-0">
                   <td className="p-3">
-                    {o ? (
-                      <Link href={`/admin/orders/${o.id}`} className="font-mono font-semibold">
-                        {o.reference}
-                      </Link>
-                    ) : (
-                      '—'
-                    )}
-                    <div className="text-xs text-zinc-500">{dualTime(r.created_at)}</div>
+                    <Link href={`/admin/orders/${r.order_id}`} className="font-mono font-semibold">
+                      {r.reference}
+                    </Link>
                   </td>
-                  <td className="p-3">{r.event_name}</td>
+                  <td className="p-3">{r.platform === 'ga4' ? 'GA4 purchase' : r.event_name === 'OrderDelivered' ? 'Meta delivered' : 'Meta Purchase'}</td>
                   <td className="p-3">
-                    <Tag tone={r.status === 'failed' || r.status === 'held' ? 'warn' : 'plain'}>{r.status}</Tag>
-                    {r.skip_reason && <div className="mt-1 max-w-[16rem] text-xs text-zinc-500">{r.skip_reason}</div>}
-                    {r.error && <div className="mt-1 max-w-[16rem] text-xs text-red-700">{r.error.slice(0, 140)}</div>}
+                    <Tag tone={r.class === 'eligible' || r.class === 'needs_verification' || r.class === 'failed' ? 'warn' : r.class === 'on_hold' ? 'hold' : 'plain'}>{CLASS_LABEL[r.class]}</Tag>
+                    {r.row_status === 'none' && <div className="mt-1 text-xs text-zinc-500">nothing queued yet</div>}
+                  </td>
+                  <td className="max-w-[16rem] p-3 text-xs text-zinc-600">
+                    {r.reason}
+                    {err && <div className="mt-1 text-red-700">{err}</div>}
                   </td>
                   <td className="p-3">
-                    {o && <OrderStatusBadge status={o.status} />}
-                    {o && <div className="mt-1 text-xs text-zinc-500">{formatPrice(Number(o.total_amount))}</div>}
+                    {x?.order && <OrderStatusBadge status={x.order.status} />}
+                    <div className="mt-1 text-xs text-zinc-500">{formatPrice(Number(r.total))}</div>
                   </td>
-                  <td className="p-3">{o?.staff_verified_at ? 'Yes' : o?.confirmed_by === 'customer' ? 'Customer only' : 'No'}</td>
-                  <td className="p-3">{o?.tracking_consent ?? 'unknown'}</td>
-                  <td className="p-3">{o?.fbclid ? 'Meta click' : o?.utm_source ? `Tag: ${o.utm_source}` : o?.manual_acquisition_source ? `Staff: ${o.manual_acquisition_source}` : 'Unknown'}</td>
+                  <td className="p-3">{x?.order?.tracking_consent ?? (r.row_status === 'none' ? 'granted' : 'unknown')}</td>
+                  <td className="p-3 text-xs">{source(x?.order ?? null)}</td>
                   <td className="p-3 text-xs">
-                    {r.status === 'sent' ? (received(r.response) ?? 'Sent') + (r.sent_at ? ` · ${dualTime(r.sent_at)}` : '') : w ? purchaseWindowText(w) : '—'}
+                    {r.class === 'sent' ? `${received(r.platform, x?.response)}${x?.sent_at ? ` · ${dualTime(x.sent_at)}` : ''}` : r.class === 'expired' ? 'Expired' : timeLeft(r.expires_at, now)}
                   </td>
                 </tr>
               )
@@ -175,6 +209,22 @@ export default async function MetaSignalsPage({ searchParams }: { searchParams: 
         </table>
         {rows.length === 0 && <p className="p-6 text-sm text-zinc-600">Nothing matches these filters.</p>}
       </div>
+
+      {data.log.length > 0 && (
+        <section aria-labelledby="send-log" className="rounded-xl bg-white p-4 text-sm ring-1 ring-zinc-200">
+          <h2 id="send-log" className="font-bold">
+            Recent “Send eligible” presses
+          </h2>
+          <ul className="mt-2 flex flex-col gap-1 text-xs">
+            {data.log.map((l) => (
+              <li key={l.id}>
+                {dualTime(l.at)} · {l.kind} · queued {l.queued}
+                {l.queued_refs.length > 0 && ` (${l.queued_refs.map((x) => x.ref).join(', ')})`}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
     </div>
   )
 }

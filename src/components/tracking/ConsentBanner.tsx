@@ -8,6 +8,95 @@ import { buttonClasses } from '@/components/ui/Button'
 import { saveConsent } from '@/lib/tracking/browser'
 import { ACCEPT_ALL, ESSENTIAL_ONLY, type Consent, type ConsentChoice } from '@/lib/tracking/consent'
 
+/**
+ * Run 19: where the cookie question appears. A centred card on browsing pages (home,
+ * ranges, product pages), so it is seen and answered; the slim bar on the basket and
+ * checkout, so buying is never blocked (and on the cookie and privacy pages, so the policy stays readable). Private pages never ask (Tracking.tsx).
+ */
+export const consentLayout = (path: string): 'modal' | 'bar' => (/^\/(basket|checkout|cookies|privacy)(\/|$)/.test(path) ? 'bar' : 'modal')
+
+/** The centred cookie question (Run 19). Two equal one-tap answers; Escape means Essential only. */
+export function ConsentModal({ onChoose }: { onChoose: () => void }) {
+  const id = useId()
+  const card = useRef<HTMLDivElement>(null)
+  const first = useRef<HTMLButtonElement>(null)
+  useEffect(() => {
+    const root = document.documentElement
+    const before = root.style.overflow
+    const returnTo = document.activeElement instanceof HTMLElement ? document.activeElement : null
+    root.style.overflow = 'hidden'
+    first.current?.focus({ preventScroll: true })
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault()
+        saveConsent(ESSENTIAL_ONLY)
+        return
+      }
+      if (e.key !== 'Tab' || !card.current) return
+      const items = [...card.current.querySelectorAll<HTMLElement>('button, a[href]')]
+      if (items.length === 0) return
+      const [head, tail] = [items[0]!, items[items.length - 1]!]
+      if (e.shiftKey && document.activeElement === head) {
+        e.preventDefault()
+        tail.focus()
+      } else if (!e.shiftKey && document.activeElement === tail) {
+        e.preventDefault()
+        head.focus()
+      }
+    }
+    document.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('keydown', onKey)
+      root.style.overflow = before
+      returnTo?.focus({ preventScroll: true })
+    }
+  }, [])
+  return (
+    <div data-consent-banner="" className="fixed inset-0 z-[70] flex items-center justify-center bg-wine-deep/55 p-4 pb-[calc(16px+env(safe-area-inset-bottom))] print:hidden">
+      <div
+        ref={card}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={`${id}-title`}
+        aria-describedby={`${id}-body`}
+        className="w-full max-w-[440px] overflow-hidden rounded-[18px] bg-white shadow-[var(--shadow-overlay)] ring-1 ring-gold/40"
+      >
+        <div className="flex items-center justify-between gap-3 bg-wine px-5 py-3">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/brand/hw-logo-reversed-190.webp" alt="Heartwell" width={95} height={32} className="h-8 w-auto" />
+          <span className="h-px flex-1 bg-gold-sheen opacity-70" aria-hidden="true" />
+        </div>
+        <div className="flex flex-col gap-3 px-5 pb-5 pt-4">
+          <h2 id={`${id}-title`} className="font-display text-xl font-bold text-ink">
+            Cookies on Heartwell
+          </h2>
+          <p id={`${id}-body`} className="text-[15px] leading-snug text-slate">
+            Your basket and checkout always work. With your OK we also use optional cookies to measure visits (Google Analytics) and to see which Facebook and Instagram ads
+            helped. You can change this any time in Cookie settings.
+          </p>
+          <div className="grid grid-cols-2 gap-2 pt-1">
+            <button ref={first} type="button" onClick={() => saveConsent(ESSENTIAL_ONLY)} className={buttonClasses({ variant: 'secondary' })}>
+              Essential only
+            </button>
+            <button type="button" onClick={() => saveConsent(ACCEPT_ALL)} className={buttonClasses({ variant: 'secondary' })}>
+              Accept all
+            </button>
+          </div>
+          <p className="text-center text-[14px] text-slate">
+            <button type="button" onClick={onChoose} className="min-h-11 font-semibold text-velvet underline underline-offset-2">
+              Choose what to allow
+            </button>
+            <span aria-hidden="true"> · </span>
+            <Link href="/cookies" className="font-semibold underline underline-offset-2">
+              About cookies
+            </Link>
+          </p>
+        </div>
+      </div>
+    </div>
+  )
+}
+
 export function ConsentBanner({ onChoose }: { onChoose: () => void }) {
   const id = useId()
   const ref = useRef<HTMLElement>(null)

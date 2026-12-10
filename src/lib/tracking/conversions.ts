@@ -39,6 +39,11 @@ export interface OutboxRow {
   order: OutboxOrder | null
 }
 
+/** GA4's Measurement Protocol keeps an event's own time only up to 72 hours back; 71 leaves room for retries. */
+export const GA4_WINDOW_MS = 71 * 60 * 60 * 1000
+export const tooOldForGa4 = (time: Date, now = new Date()) => now.getTime() - time.getTime() >= GA4_WINDOW_MS
+export const GA4_TOO_OLD = 'more than 72 hours old (GA4 would date it today)'
+
 export type Built = { platform: 'meta' | 'ga4'; payload: Record<string, unknown> } | { skip: string }
 
 export function buildConversion(row: OutboxRow, siteUrl: string, now = new Date()): Built {
@@ -81,6 +86,9 @@ export function buildConversion(row: OutboxRow, siteUrl: string, now = new Date(
   if (row.platform === 'ga4') {
     if (!o.ga_client_id) return { skip: 'consented Google Analytics identifier not recorded' }
     if (!o.confirmed_at) return { skip: 'not confirmed' }
+    // GA4 dates an event older than 72 hours to the moment it arrives, which would
+    // move the sale forward in time (Run 19): such a purchase is closed, not re-dated.
+    if (tooOldForGa4(new Date(o.confirmed_at), now)) return { skip: GA4_TOO_OLD }
     return {
       platform: 'ga4',
       payload: ga4Purchase(

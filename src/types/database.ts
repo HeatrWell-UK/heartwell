@@ -2129,10 +2129,12 @@ export type Database = {
       admin_orderflow_collect: { Args: never; Returns: number }
       admin_orderflow_log: { Args: { p_order_id: string }; Returns: Json }
       admin_orderflow_push: { Args: { p_order_id: string }; Returns: Json }
+      admin_conversion_overview: { Args: never; Returns: Json }
       admin_outbox_action: {
         Args: { p_action: string; p_id: string }
         Returns: Json
       }
+      admin_send_eligible: { Args: { p_kind: string }; Returns: Json }
       admin_review_request: { Args: { p_order_id: string }; Returns: Json }
       admin_save_product: { Args: { p: Json }; Returns: Json }
       admin_save_season: { Args: { p_input: Json }; Returns: Json }

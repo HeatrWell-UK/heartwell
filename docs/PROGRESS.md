@@ -796,3 +796,9 @@ Newest entry first. Each entry records what was done, where things stand, anythi
 - Checked current docs: Next.js 16.3.x is the current LTS line; Hostinger runs Node.js apps on Business and Cloud plans with GitHub auto-deploy and no preview deployments; Cloudinary background removal = 75 transformations per image and generative background replace = 230; the UK cookie exemptions for analytics took effect on 5 February 2026 (ICO guidance 29 April 2026).
 - Wrote `docs/PLAN.md` (19 phases plus later phases, feature map, tracking, catalogue and photo plans, deployment, what's needed from the owner, decisions), `CLAUDE.md` and this log.
 - **Waiting on:** the owner's approval of the plan.
+
+## Run 19 (10 Dec 2026): conversion console, consent card, GA4 72-hour rule
+- Admin → Conversions (/admin/meta): the database classifies every Meta Purchase / OrderDelivered / GA4 purchase. Cards "Send eligible" Purchases, Deliveries, GA4 and All: preview, confirm, receipt, log (conversion_dispatch_log, 400 days). Amber list of consented orders to verify before Meta's 7 days. Migrations 20261210112102 and 20261210112233 (applied); rollback in supabase/not-applied.
+- GA4 purchases older than 71 hours are closed, not re-dated (Measurement Protocol keeps an event's time only within 72 hours).
+- Cookie question: centred Heartwell card on browsing pages; slim bar kept on basket, checkout, cookies and privacy.
+- HW-100165 Purchase sent to Meta (events_received 1) and GA4 by the protected workflow. HW-100150/156/158 expired unverified, not sent.

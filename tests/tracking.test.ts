@@ -246,6 +246,11 @@ describe('conversions from the outbox', () => {
     const b = buildConversion(row({ platform: 'ga4', event_name: 'purchase' }), 'https://example.test', NOW)
     const withoutId = buildConversion(row({ platform: 'ga4', event_name: 'purchase' }, order({ ga_client_id: null })), 'https://example.test', NOW)
     expect(withoutId).toEqual({ skip: 'consented Google Analytics identifier not recorded' })
+    // Run 19: never re-dated. A GA4 purchase past 71 hours is closed with a reason.
+    const stale = buildConversion(row({ platform: 'ga4', event_name: 'purchase' }, order({ confirmed_at: new Date(NOW.getTime() - 72 * 3600_000).toISOString() })), 'https://example.test', NOW)
+    expect(stale).toEqual({ skip: 'more than 72 hours old (GA4 would date it today)' })
+    const fresh = buildConversion(row({ platform: 'ga4', event_name: 'purchase' }, order({ confirmed_at: new Date(NOW.getTime() - 70 * 3600_000).toISOString() })), 'https://example.test', NOW)
+    expect(fresh).not.toHaveProperty('skip')
     if ('skip' in b) throw new Error(b.skip)
     expect(b.payload).toMatchObject({ client_id: '1.2', events: [{ name: 'purchase', params: { transaction_id: 'pe-1', value: 799 } }] })
   })
