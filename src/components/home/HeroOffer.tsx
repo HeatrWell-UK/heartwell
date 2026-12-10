@@ -7,6 +7,7 @@ import { timeLeftText, type WelcomeSettings } from '@/lib/offers/welcome'
 import { useWelcome } from '@/components/offer/WelcomeOffer'
 import { useEvent } from '@/components/offer/EventOffer'
 import type { EventSettings } from '@/lib/offers/event'
+import { openOfferSheet } from '@/lib/offers/offer-sheet-event'
 
 const FRAME = 'flex flex-col gap-1 pt-3.5 sm:pt-0'
 
@@ -28,7 +29,13 @@ export function HeroOffer({ welcome, event }: { welcome: WelcomeSettings; event?
           Your {season.copy.title.replace(' sofa event', '')} offer
         </dt>
         <dd className="text-[17px] font-semibold leading-snug lg:text-[19px]">{formatPrice(season.amount)} off each sofa and chair</dd>
-        <dd className="text-[13px] leading-snug text-on-wine-muted tabular-nums lg:text-[14px]">Taken off for you until {season.lastDay}</dd>
+        <dd className="text-[13px] leading-snug text-on-wine-muted tabular-nums lg:text-[14px]">
+          Taken off for you until {season.lastDay}.{' '}
+          {/* Run 19D: details on request, never an automatic popup. */}
+          <button type="button" onClick={openOfferSheet} aria-haspopup="dialog" className="-my-3 inline-flex min-h-11 items-center font-semibold text-gold-pale underline underline-offset-2">
+            Offer details
+          </button>
+        </dd>
       </div>
     )
   }

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { lockScroll } from '@/lib/ui/scroll-lock'
 import Link from 'next/link'
 import Image from 'next/image'
 import { ListIcon, MapPinIcon, XIcon } from '@phosphor-icons/react'
@@ -74,6 +75,7 @@ export function MenuDrawer({ shop }: { shop: NavSection[] }) {
     // The sheet starts off-screen, so "not visible" only means closed once it
     // has been fully open at least once.
     let hasOpened = false
+    let release: (() => void) | null = null
     const observer = new IntersectionObserver(
       (entries) => {
         const entry = entries.at(-1)
@@ -81,12 +83,13 @@ export function MenuDrawer({ shop }: { shop: NavSection[] }) {
         if (entry.intersectionRatio === 1) {
           hasOpened = true
           if (page) page.inert = true
-          document.documentElement.style.overflow = 'hidden'
+          if (!release) release = lockScroll()
           triggerRef.current?.setAttribute('aria-expanded', 'true')
           sheet.focus({ preventScroll: true })
         } else if ((hasOpened || closeRequested.current) && entry.intersectionRatio < threshold) {
           if (page) page.inert = false
-          document.documentElement.style.overflow = ''
+          release?.()
+          release = null
           triggerRef.current?.setAttribute('aria-expanded', 'false')
           setMounted(false)
           triggerRef.current?.focus({ preventScroll: true })
@@ -107,7 +110,7 @@ export function MenuDrawer({ shop }: { shop: NavSection[] }) {
       observer.disconnect()
       document.removeEventListener('keydown', onKey)
       if (page) page.inert = false
-      document.documentElement.style.overflow = ''
+      release?.()
     }
   }, [mounted, close])
 

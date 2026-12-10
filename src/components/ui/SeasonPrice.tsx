@@ -63,7 +63,8 @@ export function SeasonPrice({
       {off > 0 &&
         (referenceOk ? (
           <>
-            <s className="text-[14px] tabular-nums text-slate">
+            {/* relative: the hidden label is positioned against the price itself, never the page (Run 19D: it escaped the home ranges rail and widened the phone layout to 1582 px). */}
+            <s className="relative text-[14px] tabular-nums text-slate">
               <span className="sr-only">Previously </span>
               {formatPrice(list)}
             </s>

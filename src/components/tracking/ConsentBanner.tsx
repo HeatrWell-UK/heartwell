@@ -2,6 +2,7 @@
 
 import { useId, useRef, useState, useEffect } from 'react'
 import { useBottomCover } from '@/lib/ui/bottom-cover'
+import { lockScroll } from '@/lib/ui/scroll-lock'
 import Link from 'next/link'
 import { Sheet } from '@/components/ui/Sheet'
 import { buttonClasses } from '@/components/ui/Button'
@@ -26,13 +27,15 @@ export function ConsentModal({ onChoose }: { onChoose: () => void }) {
   const card = useRef<HTMLDivElement>(null)
   const first = useRef<HTMLButtonElement>(null)
   useEffect(() => {
-    const root = document.documentElement
-    const before = root.style.overflow
     const returnTo = document.activeElement instanceof HTMLElement ? document.activeElement : null
-    root.style.overflow = 'hidden'
+    const release = lockScroll()
     first.current?.focus({ preventScroll: true })
     const onKey = (e: KeyboardEvent) => {
+      // Escape answers "Essential only" only when this card is the thing in front
+      // (Run 19D: an Escape meant for another dialog used to record a choice silently).
       if (e.key === 'Escape') {
+        if (document.querySelector('dialog[open]')) return
+        if (card.current && document.activeElement && document.activeElement !== document.body && !card.current.contains(document.activeElement)) return
         e.preventDefault()
         saveConsent(ESSENTIAL_ONLY)
         return
@@ -52,7 +55,7 @@ export function ConsentModal({ onChoose }: { onChoose: () => void }) {
     document.addEventListener('keydown', onKey)
     return () => {
       document.removeEventListener('keydown', onKey)
-      root.style.overflow = before
+      release()
       returnTo?.focus({ preventScroll: true })
     }
   }, [])

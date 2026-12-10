@@ -1,42 +1,23 @@
 'use client'
 
-// The season's offer, said once (Run 3): a short sheet a few seconds after
-// the first page this visitor's 14-day window is live, once per season
-// generation on this browser. It shows the code (applied for them anyway, but
-// copyable for WhatsApp or the phone), the real countdown to the window's end
-// from the shop's own cookie, and the terms. A native <dialog>: Esc and the
-// close button shut it, focus stays inside and goes back where it was.
-// Never on the basket, checkout or order pages.
+// The season's offer in full: the code (applied for them anyway, but copyable
+// for WhatsApp or the phone), the real countdown to this visitor's window end,
+// and the terms. A native <dialog>: Esc, the close button and the dimmed area
+// shut it, focus stays inside and goes back where it was.
 //
-// Run 19C (owner report, 10 Dec): it opened 3.5 s after load on top of the
-// cookie question, so a phone visitor met two dark overlays at once. Now it
-// waits until the cookie question is answered, then 20 seconds more, and if any
-// other overlay (cookie settings, a menu, a photo viewer) is open at that moment
-// it waits until that has closed.
+// Run 19D (owner, 10 Dec): it no longer opens by itself. The automatic popup
+// (first 3.5 s after load, then "after the cookie answer + 20 s") is gone; it
+// opens only when the visitor taps "Offer details" on an offer surface
+// (product page £50 panel, home hero), via openOfferSheet(). The discount,
+// window and checkout are unchanged: it comes off whether or not this is seen.
 
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
-import { usePathname } from 'next/navigation'
+import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { CheckIcon, CopyIcon, XIcon } from '@phosphor-icons/react'
 import { useEvent } from '@/components/offer/EventOffer'
 import { formatPrice } from '@/lib/format'
 import type { EventSettings } from '@/lib/offers/event'
-import { usePref, writePref } from './browserPrefs'
-import { consentStore } from '@/lib/tracking/browser'
-import { parseConsent } from '@/lib/tracking/consent'
-import { consentAskable } from '@/components/tracking/ConsentBanner'
-
-const SEEN_KEY = 'hw-offer-sheet'
-/** After the cookie question is answered (or on load, when it was answered before). */
-export const OFFER_SHEET_DELAY_MS = 20_000
-const RETRY_MS = 4_000
-const QUIET = ['/basket', '/checkout', '/confirm-order', '/order', '/track-order', '/login', '/review']
-
-/** Another overlay the visitor is dealing with: the cookie question or settings, a menu, a viewer. */
-export function otherOverlayOpen(own: Element | null, doc: Document = document): boolean {
-  const els = doc.querySelectorAll('dialog[open], [data-consent-banner], [role="dialog"][aria-modal="true"]')
-  return [...els].some((el) => el !== own && !(own && own.contains(el)) && el.getClientRects().length > 0)
-}
+import { OFFER_SHEET_EVENT } from '@/lib/offers/offer-sheet-event'
 
 function countdown(ms: number) {
   const s = Math.max(0, Math.floor(ms / 1000))
@@ -45,34 +26,22 @@ function countdown(ms: number) {
 
 export function OfferSheet({ settings, minOrder }: { settings: EventSettings; minOrder: number }) {
   const state = useEvent(settings)
-  const pathname = usePathname()
-  const seen = usePref('local', SEEN_KEY)
   const dialog = useRef<HTMLDialogElement>(null)
   const [now, setNow] = useState(0)
   const [copied, setCopied] = useState(false)
-  const rawConsent = useSyncExternalStore(consentStore.subscribe, consentStore.getSnapshot, consentStore.getServerSnapshot)
-  const answered = !consentAskable() || parseConsent(rawConsent || null).at !== null
-
   const live = state?.window.kind === 'live'
-  // '' is the server's answer (not known yet); null means never seen on this browser.
-  const due = live && seen !== '' && seen !== settings.generation
-  const quiet = QUIET.some((p) => pathname === p || pathname.startsWith(`${p}/`))
 
+  // Opened on request only (Run 19D).
   useEffect(() => {
-    if (!due || quiet || !answered) return
-    let t = setTimeout(function show() {
+    const open = () => {
       const d = dialog.current
-      if (!d || d.open) return
-      if (otherOverlayOpen(d)) {
-        t = setTimeout(show, RETRY_MS)
-        return
-      }
-      writePref('local', SEEN_KEY, settings.generation)
+      if (!d || d.open || !live) return
       setNow(Date.now())
       d.showModal()
-    }, OFFER_SHEET_DELAY_MS)
-    return () => clearTimeout(t)
-  }, [due, quiet, answered, settings.generation])
+    }
+    window.addEventListener(OFFER_SHEET_EVENT, open)
+    return () => window.removeEventListener(OFFER_SHEET_EVENT, open)
+  }, [live])
 
   useEffect(() => {
     const d = dialog.current

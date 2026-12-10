@@ -50,7 +50,7 @@ export function RangeCard({
     // A container: narrow cards (two across a phone) stack the price under the name; wider ones set it beside.
     <Link
       href={`/ranges/${r.slug}`}
-      className="group @container flex h-full flex-col overflow-hidden rounded-[var(--radius-card)] bg-white text-ink no-underline ring-1 ring-line-soft transition-[box-shadow,translate] duration-300 hover:-translate-y-0.5 hover:text-ink hover:shadow-[0_14px_30px_-18px_rgb(58_10_18/0.45)]"
+      className="group @container relative flex h-full flex-col overflow-hidden rounded-[var(--radius-card)] bg-white text-ink no-underline ring-1 ring-line-soft transition-[box-shadow,translate] duration-300 hover:-translate-y-0.5 hover:text-ink hover:shadow-[0_14px_30px_-18px_rgb(58_10_18/0.45)]"
     >
       <span className="block bg-gold-cream-tint px-2.5 pt-2.5 sm:px-3 sm:pt-3">
       <span className={cn('hw-niche hw-niche-square bg-stone', reveal && 'hw-settle', photoClassName)}>

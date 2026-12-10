@@ -8,6 +8,7 @@
 // with the offer is shown only while this visitor's window is live; after it,
 // an honest "ended" note and the list price.
 
+import { openOfferSheet } from '@/lib/offers/offer-sheet-event'
 import { useSyncExternalStore } from 'react'
 import { HeartIcon } from '@phosphor-icons/react'
 import { cn } from '@/lib/cn'
@@ -100,6 +101,15 @@ export function EventPanel({ state, amount, noun, className }: { state: EventSta
           {state.copy.title}, taken off automatically until {state.lastDay}.
         </span>
       </p>
+      {/* Run 19D: the details open only when asked (no automatic popup). */}
+      <button
+        type="button"
+        onClick={openOfferSheet}
+        aria-haspopup="dialog"
+        className="ml-auto flex min-h-11 shrink-0 items-center rounded-full px-2.5 text-[14px] font-semibold text-velvet underline underline-offset-2 hover:bg-white/60"
+      >
+        Details
+      </button>
     </section>
   )
 }
