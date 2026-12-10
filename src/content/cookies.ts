@@ -30,6 +30,12 @@ export const STORAGE_GROUPS: StorageGroup[] = [
     intro: 'These make the shop work, so they’re always on. None of them is shared with anyone.',
     items: [
       { name: 'hw-consent', kind: 'cookie', purpose: 'Remembers your cookie choices.', lasts: `${CONSENT_MONTHS} months` },
+      {
+        name: 'hw-consent-withdrawal',
+        kind: 'local storage',
+        purpose: 'Only if you switch advertising or Analytics measurement off after allowing it: holds this browser’s existing measurement ID until our server has recorded that you withdrew, so nothing already linked to you is sent to Meta or Google afterwards. We keep that record for 400 days and use it for nothing else.',
+        lasts: 'Until the withdrawal is recorded, usually straight away',
+      },
       { name: 'hw-basket-v1', kind: 'local storage', purpose: 'Your basket, so it’s still there if the app or browser closes.', lasts: 'Until you empty it or clear your browser' },
       { name: 'hw-saved-v1', kind: 'local storage', purpose: 'The sofas you saved.', lasts: 'Until you remove them or clear your browser' },
       { name: 'hw-viewed-v1', kind: 'local storage', purpose: 'The last few sofas you looked at, so the home page can show them again. Stays on this device and is never sent to anyone for tracking.', lasts: 'Until you clear your browser' },

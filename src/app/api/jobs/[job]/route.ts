@@ -57,6 +57,11 @@ async function conversions(db: SupabaseClient<Database>, ticket: string): Promis
     liveAllowed: liveAllowed(new URL(SITE_URL).host),
     siteUrl: SITE_URL,
     send: { setup: { meta: META_SETUP, ga4: GA4_SETUP }, meta: sendToMeta, ga4: sendToGa4 },
+    // Run 19C: consent is asked again right before each network call.
+    recheck: async (row: OutboxRow) => {
+      const { data, error } = await db.rpc('conversion_consent_now', { p_ticket: ticket, p_outbox_id: row.id })
+      return error || !data ? null : (data as unknown as { status?: string; order_status?: string; ads: string; analytics: string })
+    },
   }
   const results: ReportResult[] = []
   for (const row of rows) results.push(await processConversion(row, ctx))

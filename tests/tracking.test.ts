@@ -214,7 +214,7 @@ describe('conversions from the outbox', () => {
   it('skips Meta conversions without advertising consent and omits the staff browser for WhatsApp', () => {
     for (const tracking_consent of ['unknown', 'denied']) {
       const skipped = buildConversion(row({}, order({ tracking_consent })), 'https://example.test', NOW)
-      expect(skipped).toEqual({ skip: 'advertising measurement consent not recorded' })
+      expect(skipped).toMatchObject({ skip: expect.stringMatching(/consent (not recorded|denied)/) })
     }
     const chat = buildConversion(row({}, order({ source: 'whatsapp' })), 'https://example.test', NOW)
     if ('skip' in chat) throw new Error(chat.skip)

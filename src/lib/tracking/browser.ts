@@ -9,7 +9,7 @@
 import { CONSENT_COOKIE, isPrivatePath, STAFF_COOKIE } from '@/config/tracking'
 import { storedVisitIds } from '@/lib/basket/store'
 import { visitStepFor, type VisitStep } from '@/lib/attribution/visit'
-import { CONSENT_MAX_AGE, cookieDomains, cookiesToClear, parseConsent, serialiseConsent, type Consent, type ConsentChoice } from './consent'
+import { CONSENT_MAX_AGE, cookieDomains, cookiesToClear, parseConsent, serialiseConsent, withdrawalsFor, type Consent, type ConsentChoice, type Withdrawal } from './consent'
 import { ga4Params, GA4_NAME, META_CUSTOM, pixelParams, type BrowserEventName, type EventData } from './events'
 
 declare global {
@@ -49,8 +49,50 @@ function deleteCookie(name: string) {
   }
 }
 
+// Run 19C: a switch-off is told to our server before the IDs that link this browser to an
+// order are deleted, so a queued or retried conversion is stopped too. The IDs wait here
+// only until the server has recorded the withdrawal (flushWithdrawals), then go.
+const WITHDRAW_KEY = 'hw-consent-withdrawal'
+
+function pendingWithdrawals(): Withdrawal[] {
+  try {
+    const v = JSON.parse(window.localStorage.getItem(WITHDRAW_KEY) ?? '[]') as unknown
+    return Array.isArray(v) ? (v as Withdrawal[]) : []
+  } catch {
+    return []
+  }
+}
+
+/** Sends any withdrawal the server hasn't recorded yet. Safe to call on every page. */
+export async function flushWithdrawals() {
+  const items = pendingWithdrawals()
+  if (items.length === 0) return
+  try {
+    const res = await fetch('/api/consent-withdrawal', { method: 'POST', keepalive: true, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ items }) })
+    if (!res.ok) return
+    const sent = new Set(items.map((i) => JSON.stringify(i)))
+    const left = pendingWithdrawals().filter((i) => !sent.has(JSON.stringify(i)))
+    if (left.length) window.localStorage.setItem(WITHDRAW_KEY, JSON.stringify(left))
+    else window.localStorage.removeItem(WITHDRAW_KEY)
+  } catch {
+    // Kept for the next page.
+  }
+}
+
 export function saveConsent(c: ConsentChoice) {
-  writeCookie(CONSENT_COOKIE, serialiseConsent(c), CONSENT_MAX_AGE)
+  const at = Math.floor(Date.now() / 1000)
+  let withdrew = false
+  try {
+    const items = withdrawalsFor(readConsent(), c, { visitorId: window.localStorage.getItem('hw-ad-visitor'), gaCookie: readCookie('_ga') }, at)
+    if (items.length) {
+      window.localStorage.setItem(WITHDRAW_KEY, JSON.stringify([...pendingWithdrawals(), ...items].slice(-10)))
+      withdrew = true
+    }
+  } catch {
+    // Storage blocked: the cookie below still stops everything in this browser.
+  }
+  writeCookie(CONSENT_COOKIE, serialiseConsent(c, at), CONSENT_MAX_AGE)
+  if (withdrew) void flushWithdrawals()
   // Switching Google or Meta off (Essential only, or later in Cookie settings) also removes their cookies.
   try {
     const names = document.cookie.split('; ').map((p) => p.slice(0, p.indexOf('=')))

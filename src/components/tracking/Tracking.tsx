@@ -12,7 +12,7 @@ import { usePathname } from 'next/navigation'
 import { APP_ENV } from '@/config/env'
 import { isPrivatePath, liveAllowed, TRACKING, type TrackingMode } from '@/config/tracking'
 import { parseConsent } from '@/lib/tracking/consent'
-import { captureQa, captureTouch, consentStore, isQaVisit, isStaffDevice, noteArrival, noteVisit, visitIds } from '@/lib/tracking/browser'
+import { captureQa, captureTouch, consentStore, flushWithdrawals, isQaVisit, isStaffDevice, noteArrival, noteVisit, visitIds } from '@/lib/tracking/browser'
 import { redactedLocation } from '@/lib/tracking/redact'
 import { ConsentBanner, ConsentModal, ConsentSettings, consentLayout } from './ConsentBanner'
 
@@ -73,6 +73,11 @@ export function Tracking({ mode }: { mode: TrackingMode }) {
     const open = () => setSettingsOpen(true)
     window.addEventListener('hw:consent-open', open)
     return () => window.removeEventListener('hw:consent-open', open)
+  }, [])
+
+  // Run 19C: a withdrawal the server hasn't recorded yet (offline, tab closed) is retried here.
+  useEffect(() => {
+    void flushWithdrawals()
   }, [])
 
   // Record arrivals and browsing only after permission for advertising measurement.

@@ -41,3 +41,23 @@ export function consentFlagScript(cookieName: string): string {
 }
 
 export const consentForOrder = (c: Consent): 'granted' | 'denied' | 'unknown' => (c.at === null ? 'unknown' : c.marketing ? 'granted' : 'denied')
+
+/**
+ * Run 19C: what a change of choice withdraws, keyed only by IDs this browser already
+ * holds under the earlier grant (our random ad-visitor ID; the _ga cookie). Nothing
+ * is produced for a first choice, for a refusal with nothing held, or for a grant.
+ */
+export interface Withdrawal {
+  purpose: 'ads' | 'analytics'
+  visitorId?: string
+  ga?: string
+  choiceAt: number
+}
+
+export function withdrawalsFor(before: Consent, next: ConsentChoice, held: { visitorId: string | null; gaCookie: string | null }, choiceAt: number): Withdrawal[] {
+  if (before.at === null) return []
+  const out: Withdrawal[] = []
+  if (before.marketing && !next.marketing && held.visitorId) out.push({ purpose: 'ads', visitorId: held.visitorId, choiceAt })
+  if (before.analytics && !next.analytics && held.gaCookie) out.push({ purpose: 'analytics', ga: held.gaCookie, choiceAt })
+  return out
+}

@@ -224,7 +224,7 @@ export default async function ConversionsPage({ searchParams }: { searchParams: 
                     <div className="mt-1 text-xs text-zinc-500">{formatPrice(Number(r.total))}</div>
                   </td>
                   <td className="p-3 text-xs">
-                    Ads: {o?.tracking_consent ?? 'unknown'}
+                    Ads at checkout: {o?.tracking_consent ?? 'unknown'}
                     {r.platform === 'ga4' && <div className="text-zinc-500">{o?.source === 'website' ? 'Analytics: from checkout' : 'Analytics: not recorded (manual order)'}</div>}
                   </td>
                   <td className="p-3 text-xs">{source(o)}</td>

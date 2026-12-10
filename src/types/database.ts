@@ -2223,6 +2223,8 @@ export type Database = {
       }
       whatsapp_candidates: { Args: { p_order_id: string; p_input: Json }; Returns: Json }
       own_visit_check: { Args: { p_order_id: string }; Returns: Json }
+      record_consent_withdrawal: { Args: { p_purpose: string; p_visitor_id: string; p_ga_client_id: string; p_choice_at: string }; Returns: Json }
+      conversion_consent_now: { Args: { p_ticket: string; p_outbox_id: string }; Returns: Json }
       confirm_own_visit: { Args: { p_order_id: string; p_note: string }; Returns: Json }
       order_source_log: { Args: { p_order_id: string }; Returns: Json }
       newsletter_confirm: { Args: { p_token: string }; Returns: Json }
