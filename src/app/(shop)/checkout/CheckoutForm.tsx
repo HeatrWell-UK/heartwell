@@ -330,6 +330,43 @@ export function CheckoutForm({ settings, windowLabel, earliestDate, latestDate, 
       className="flex flex-col gap-6 lg:grid lg:grid-cols-[minmax(0,1fr)_400px] lg:items-start lg:gap-10"
     >
       <div className="flex flex-col gap-4 lg:gap-6">
+        {/* Run 23: on a phone, what is being ordered and what is paid sit above the first field.
+            (On larger screens the order panel beside the form already shows both.) */}
+        <section aria-label="You're ordering" data-checkout-top="" className="rounded-[var(--radius-card)] border border-line-soft bg-white p-3 lg:hidden">
+          <ul className="flex flex-col gap-2">
+            {basket.lines.map((l) => (
+              <li key={l.id} className="flex items-center gap-3">
+                <span className="relative size-12 shrink-0 overflow-hidden rounded-lg bg-stone ring-1 ring-line">
+                  {l.view.image && <Image src={l.view.image} alt="" width={48} height={48} className="size-full object-cover" />}
+                </span>
+                <span className="flex min-w-0 flex-1 flex-col text-[15px] leading-snug">
+                  <span className="truncate font-semibold">
+                    {l.quantity > 1 ? `${l.quantity} × ` : ''}
+                    {l.view.title}
+                  </span>
+                  <span className="truncate text-sm text-slate">
+                    {isSet(l.view.title) ? 'Both sofas included · ' : ''}
+                    {l.view.option}
+                  </span>
+                </span>
+                <span className="shrink-0 font-display text-[17px]">{formatPrice(l.view.unitPrice * l.quantity)}</span>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-2 flex items-center justify-between gap-3 border-t border-line-soft pt-2 leading-tight">
+            <span className="text-sm font-semibold">To pay on delivery</span>
+            {quoteIsCurrent ? (
+              <span className="font-display text-[20px]">{formatPrice(total)}</span>
+            ) : (
+              <span className="text-sm text-slate">{quoteError ? 'Price check failed' : 'Checking today’s price…'}</span>
+            )}
+          </p>
+          {shown && shown.discountAmount > 0 && (
+            <p className="mt-1 text-sm text-velvet">
+              Includes {offerLabel.toLowerCase()}: −{formatPrice(shown.discountAmount)}
+            </p>
+          )}
+        </section>
         <div ref={errorRef} tabIndex={-1} className="outline-none">
           {error && (
             <p role="alert" className="flex items-start gap-2 rounded-[var(--radius-field)] border-2 border-error bg-white p-4 text-[15px] font-semibold text-error">
@@ -338,6 +375,20 @@ export function CheckoutForm({ settings, windowLabel, earliestDate, latestDate, 
             </p>
           )}
         </div>
+
+        <fieldset className={sectionClass}>
+          <Legend>Delivery address</Legend>
+          <AddressStep
+            value={address}
+            onChange={(v) => {
+              setAddress(v)
+              setFieldErrors((f) => ({ ...f, postcode: undefined, address: undefined }))
+            }}
+            lookupAvailable={lookupAvailable}
+            error={err('postcode') ?? err('address') ?? null}
+            basketSummary={basketSummary}
+          />
+        </fieldset>
 
         <fieldset className={sectionClass}>
           <Legend>Your details</Legend>
@@ -429,20 +480,6 @@ export function CheckoutForm({ settings, windowLabel, earliestDate, latestDate, 
           </Field>
         </fieldset>
 
-        <fieldset className={sectionClass}>
-          <Legend>Delivery address</Legend>
-          <AddressStep
-            value={address}
-            onChange={(v) => {
-              setAddress(v)
-              setFieldErrors((f) => ({ ...f, postcode: undefined, address: undefined }))
-            }}
-            lookupAvailable={lookupAvailable}
-            error={err('postcode') ?? err('address') ?? null}
-            basketSummary={basketSummary}
-          />
-        </fieldset>
-
         <fieldset className={sectionClass} disabled={!canOrderHere && address.outcome.kind === 'quote'}>
           <Legend>Delivery</Legend>
           <p className="text-[14px] leading-snug text-slate">
@@ -453,6 +490,19 @@ export function CheckoutForm({ settings, windowLabel, earliestDate, latestDate, 
                 : `Free to the ground floor for most of mainland Britain${areas.length ? `; ${PROMISES.delivery.chargedAreas} pay ${chargeRange(areas)}` : ''}. Most orders arrive ${windowLabel}; we ring to book the day.`}{' '}
             {deliveryDaysText(noDeliveryDays)}
           </p>
+          {/* Run 23: stairs, assembly, removal and a preferred day are optional, so they wait behind
+              one line (they open by themselves when one is chosen or needs fixing). */}
+          <details className="group" open={floor > 0 || assembly || removal || preferredDate !== '' || !!err('date') || undefined}>
+            <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 text-[15px] font-semibold text-velvet [&::-webkit-details-marker]:hidden">
+              <span>
+                Stairs, assembly, old sofa or a preferred day
+                <span className="block text-sm font-normal text-slate">Optional. Ground floor is free.</span>
+              </span>
+              <span aria-hidden="true" className="transition-transform group-open:rotate-45">
+                +
+              </span>
+            </summary>
+            <div className="flex flex-col gap-3.5 pt-3">
           <Field label="Which floor is the room on?" id={`${id}-floor`}>
             <select
               id={`${id}-floor`}
@@ -510,6 +560,8 @@ export function CheckoutForm({ settings, windowLabel, earliestDate, latestDate, 
               aria-describedby={describedBy('date', `${id}-date-help`)}
             />
           </Field>
+            </div>
+          </details>
         </fieldset>
 
         <fieldset className={sectionClass}>
@@ -673,6 +725,9 @@ export function CheckoutForm({ settings, windowLabel, earliestDate, latestDate, 
     </form>
   )
 }
+
+/** A 3+2 (or other) set: two sofas sold as one line. */
+const isSet = (title: string) => /\b3\s*\+\s*2\b|\bset\b/i.test(title)
 
 function Field({
   label,
