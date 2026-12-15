@@ -74,6 +74,11 @@ export function CheckoutForm({ settings, windowLabel, earliestDate, latestDate, 
   // Ticking it while removal is paused shows the apology and adds nothing to the order.
   const removalOn = removal && !PAUSED.removal
   const [preferredDate, setPreferredDate] = useState('')
+  // Run 23.1: the two folds are opened and closed by the shopper, and opened by the page when
+  // something inside needs fixing; never closed by the page while someone is using them.
+  const [extrasOpen, setExtrasOpen] = useState(false)
+  const [notesOpen, setNotesOpen] = useState(false)
+  const [quoteRound, setQuoteRound] = useState(0)
   const [notes, setNotes] = useState('')
   const [codeInput, setCodeInput] = useState('')
   const [code, setCode] = useState('')
@@ -127,6 +132,7 @@ export function CheckoutForm({ settings, windowLabel, earliestDate, latestDate, 
   useEffect(() => {
     if (!hydrated || items.length === 0) return
     const timer = window.setTimeout(() => {
+      setQuoteError(null)
       quoteCheckout(quoteInput)
         .then((res) => {
           if (res.ok) {
@@ -137,12 +143,14 @@ export function CheckoutForm({ settings, windowLabel, earliestDate, latestDate, 
         .catch(() => setQuoteError({ code: 'NETWORK', message: 'We couldn’t reach the shop to check prices. Please check your connection.' }))
     }, 250)
     return () => window.clearTimeout(timer)
-  }, [hydrated, items.length, quoteInput, quoteKey])
+  }, [hydrated, items.length, quoteInput, quoteKey, quoteRound])
 
   // Instant figures while the database's answer is on its way.
   const local = quoteDelivery({ floor, hasLift, assembly, removal: removalOn, removalSeats }, settings)
   const subtotal = basket.subtotal
   const shown = quoteIsCurrent && quote ? quote.value : null
+  // Run 23.1: the basket's own line prices add up to the server's items total (no price moved).
+  const lineFiguresMatch = !shown || Math.abs(shown.itemsSubtotal - subtotal) < 0.005
   const total = shown ? shown.total : subtotal + local.total + (area?.charge ?? 0)
   const areaFee = shown ? shown.delivery.areaFee : (area?.charge ?? 0)
   const areaName = shown ? shown.delivery.areaName : (area?.name ?? null)
@@ -236,6 +244,7 @@ export function CheckoutForm({ settings, windowLabel, earliestDate, latestDate, 
     setError(null)
     const e = validate()
     setFieldErrors(e)
+    if (e.date) setExtrasOpen(true)
     journey('place_order', { outcome: 'attempted' })
     if (Object.keys(e).length) {
       // Journeys: which kinds of field failed, never what was typed.
@@ -340,27 +349,40 @@ export function CheckoutForm({ settings, windowLabel, earliestDate, latestDate, 
                   {l.view.image && <Image src={l.view.image} alt="" width={48} height={48} className="size-full object-cover" />}
                 </span>
                 <span className="flex min-w-0 flex-1 flex-col text-[15px] leading-snug">
-                  <span className="truncate font-semibold">
+                  <span className="font-semibold break-words">
                     {l.quantity > 1 ? `${l.quantity} × ` : ''}
                     {l.view.title}
                   </span>
-                  <span className="truncate text-sm text-slate">
-                    {isSet(l.view.title) ? 'Both sofas included · ' : ''}
+                  <span className="text-sm text-slate break-words">
+                    {isThreePlusTwo(l.view.title, l.view.option) ? 'Both sofas included · ' : ''}
                     {l.view.option}
                   </span>
                 </span>
-                <span className="shrink-0 font-display text-[17px]">{formatPrice(l.view.unitPrice * l.quantity)}</span>
+                {/* Run 23.1: list price, labelled. The quote gives the order's saving, not each line's, so
+                    the saving is shown once below; a line's figure is hidden if the server's items total
+                    no longer matches the basket's (a price changed), rather than show an old price. */}
+                {lineFiguresMatch && (
+                  <span className="flex shrink-0 flex-col items-end leading-tight">
+                    <span className="font-display text-[17px]">{formatPrice(l.view.unitPrice * l.quantity)}</span>
+                    {shown && shown.discountAmount > 0 && <span className="text-xs text-slate">before savings</span>}
+                  </span>
+                )}
               </li>
             ))}
           </ul>
           <p className="mt-2 flex items-center justify-between gap-3 border-t border-line-soft pt-2 leading-tight">
             <span className="text-sm font-semibold">To pay on delivery</span>
-            {quoteIsCurrent ? (
+            {shown ? (
               <span className="font-display text-[20px]">{formatPrice(total)}</span>
+            ) : quoteError ? (
+              <button type="button" onClick={() => setQuoteRound((n) => n + 1)} className="min-h-11 text-sm font-semibold text-velvet underline underline-offset-4">
+                Price check failed · Try again
+              </button>
             ) : (
-              <span className="text-sm text-slate">{quoteError ? 'Price check failed' : 'Checking today’s price…'}</span>
+              <span className="text-sm text-slate">Checking today’s price…</span>
             )}
           </p>
+          {shown && !lineFiguresMatch && <p className="mt-1 text-sm text-slate">Items {formatPrice(shown.itemsSubtotal)} at today’s prices</p>}
           {shown && shown.discountAmount > 0 && (
             <p className="mt-1 text-sm text-velvet">
               Includes {offerLabel.toLowerCase()}: −{formatPrice(shown.discountAmount)}
@@ -492,11 +514,17 @@ export function CheckoutForm({ settings, windowLabel, earliestDate, latestDate, 
           </p>
           {/* Run 23: stairs, assembly, removal and a preferred day are optional, so they wait behind
               one line (they open by themselves when one is chosen or needs fixing). */}
-          <details className="group" open={floor > 0 || assembly || removal || preferredDate !== '' || !!err('date') || undefined}>
+          <details className="group" open={extrasOpen} onToggle={(e) => setExtrasOpen(e.currentTarget.open)}>
             <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 text-[15px] font-semibold text-velvet [&::-webkit-details-marker]:hidden">
               <span>
                 Stairs, assembly, old sofa or a preferred day
-                <span className="block text-sm font-normal text-slate">Optional. Ground floor is free.</span>
+                <span className="block text-sm font-normal text-slate">
+                  {lines.length > 0 || preferredDate
+                    ? [...lines.map((l) => `${l.label} ${formatPrice(l.amount)}`), preferredDate ? `Day asked for: ${preferredDate.split('-').reverse().join('/')}` : null].filter(Boolean).join(' · ')
+                    : canOrderHere && !areaFee
+                      ? 'Optional. Ground-floor delivery is free at your postcode.'
+                      : 'Optional.'}
+                </span>
               </span>
               <span aria-hidden="true" className="transition-transform group-open:rotate-45">
                 +
@@ -567,7 +595,7 @@ export function CheckoutForm({ settings, windowLabel, earliestDate, latestDate, 
         <fieldset className={sectionClass}>
           <Legend>Anything else?</Legend>
           {/* Run 6 recovery: optional, so folded until wanted (opens by itself if a note was already typed). */}
-          <details className="group" open={notes !== ''}>
+          <details className="group" open={notesOpen} onToggle={(e) => setNotesOpen(e.currentTarget.open)}>
             <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between text-[15px] font-semibold text-velvet [&::-webkit-details-marker]:hidden">
               Add a note for the drivers (optional)
               <span aria-hidden="true" className="transition-transform group-open:rotate-45">+</span>
@@ -726,8 +754,9 @@ export function CheckoutForm({ settings, windowLabel, earliestDate, latestDate, 
   )
 }
 
-/** A 3+2 (or other) set: two sofas sold as one line. */
-const isSet = (title: string) => /\b3\s*\+\s*2\b|\bset\b/i.test(title)
+/** Run 23.1: only an explicit 3+2 (a three-seater and a two-seater) is "both sofas". A "set" can be a
+ *  corner, a chair and a footstool, so the word alone proves nothing. */
+const isThreePlusTwo = (title: string, option: string) => /\b3\s*\+\s*2\b/.test(`${title} ${option}`)
 
 function Field({
   label,
