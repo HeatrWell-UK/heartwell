@@ -21,7 +21,7 @@ export const consentLayout = (path: string): 'modal' | 'bar' => (/^\/(basket|che
 /** Whether this site asks the cookie question at all (no tags configured on live: nothing to ask). */
 export const consentAskable = () => APP_ENV !== 'production' || Boolean(TRACKING.metaPixelId || TRACKING.ga4Id)
 
-/** The centred cookie question (Run 19). Two equal one-tap answers; Escape means Essential only. */
+/** The centred cookie question (Run 19). Two equal one-tap answers (Run 23.2: the only two buttons; finer choices sit behind the small Cookie settings link); Escape means Essential only. */
 export function ConsentModal({ onChoose }: { onChoose: () => void }) {
   const id = useId()
   const card = useRef<HTMLDivElement>(null)
@@ -91,8 +91,8 @@ export function ConsentModal({ onChoose }: { onChoose: () => void }) {
             </button>
           </div>
           <p className="text-center text-[14px] text-slate">
-            <button type="button" onClick={onChoose} className="min-h-11 font-semibold text-velvet underline underline-offset-2">
-              Choose what to allow
+            <button type="button" onClick={onChoose} className="min-h-11 font-medium underline underline-offset-2">
+              Cookie settings
             </button>
             <span aria-hidden="true"> · </span>
             <Link href="/cookies" className="font-semibold underline underline-offset-2">
@@ -137,14 +137,13 @@ export function ConsentBanner({ onChoose }: { onChoose: () => void }) {
         </h2>
         <p className="text-[14px] leading-snug text-slate lg:text-[15px]">
           Allow optional cookies to measure visits and ads?{' '}
-          <button type="button" onClick={onChoose} className="font-semibold text-velvet underline underline-offset-2">
-            Choose what to allow
-          </button>{' '}
-          or read{' '}
-          <Link href="/cookies" className="font-semibold underline underline-offset-2">
-            more about cookies
+          <button type="button" onClick={onChoose} className="font-medium underline underline-offset-2">
+            Cookie settings
+          </button>
+          <span aria-hidden="true"> · </span>
+          <Link href="/cookies" className="font-medium underline underline-offset-2">
+            About cookies
           </Link>
-          .
         </p>
         <div className="grid shrink-0 grid-cols-2 gap-2 lg:w-[320px]">
           <button type="button" onClick={() => saveConsent(ESSENTIAL_ONLY)} className={buttonClasses({ variant: 'secondary', size: 'sm' })}>
