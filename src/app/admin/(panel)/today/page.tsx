@@ -56,7 +56,7 @@ export default async function TodayPage() {
   return (
     <div className="flex flex-col gap-6 lg:gap-8">
       <header>
-        <h1 className="font-display text-2xl font-bold tracking-tight lg:text-4xl">Today</h1>
+        <h1 className="text-2xl font-bold tracking-tight text-zinc-950 lg:text-3xl">Today</h1>
         <p className="mt-1 text-[15px] text-zinc-500">
           What to do now, most urgent first. A placed order isn’t a sale until the customer confirms it and you’ve verified it.
         </p>

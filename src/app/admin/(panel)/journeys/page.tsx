@@ -71,7 +71,7 @@ export default async function JourneysPage({ searchParams }: { searchParams: Pro
   return (
     <div className="flex flex-col gap-6">
       <header className="flex flex-col gap-3">
-        <h1 className="font-display text-2xl font-bold tracking-tight lg:text-4xl">Journeys</h1>
+        <h1 className="text-2xl font-bold tracking-tight text-zinc-950 lg:text-3xl">Journeys</h1>
         <p className="text-[15px] text-zinc-600">
           How visits move through the shop, from visitors who allowed statistics. Each step counts distinct visits that reached it and every step before. Codes only:
           never what anyone typed. Recording started {d.coverage.observed_since ? when(d.coverage.observed_since) : 'with Run 3 (no events yet)'}, so compare like

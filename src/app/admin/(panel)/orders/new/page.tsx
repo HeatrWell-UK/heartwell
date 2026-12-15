@@ -26,7 +26,7 @@ export default async function NewOrderPage({ searchParams }: { searchParams: Pro
       <Link href="/admin/orders" className="flex items-center gap-1.5 self-start text-sm font-semibold text-zinc-600">
         <ArrowLeftIcon aria-hidden="true" size={16} /> Orders
       </Link>
-      <h1 className="font-display text-2xl font-bold tracking-tight lg:text-3xl">WhatsApp or phone order</h1>
+      <h1 className="text-2xl font-bold tracking-tight text-zinc-950 lg:text-3xl">WhatsApp or phone order</h1>
       <div className="rounded-xl bg-white p-4 shadow-sm ring-1 ring-zinc-200 lg:p-6">
         <ManualOrderForm variants={variants} fabrics={fabrics} initialReference={reference} />
       </div>

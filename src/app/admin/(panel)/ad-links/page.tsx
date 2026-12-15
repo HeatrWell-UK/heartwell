@@ -43,7 +43,7 @@ export default async function AdLinksPage() {
   return (
     <div className="flex flex-col gap-6">
       <header className="flex flex-col gap-2">
-        <h1 className="font-display text-2xl font-bold tracking-tight lg:text-4xl">Ad links</h1>
+        <h1 className="text-2xl font-bold tracking-tight text-zinc-950 lg:text-3xl">Ad links</h1>
         <p className="text-[15px] text-zinc-600">
           The catalogue feeds for Meta and Google, and ready-made links for your ads and profiles. Ad links mark the visit as coming from an ad, so the visitor gets the ad offer and every sale shows its campaign and ad in the admin.
         </p>

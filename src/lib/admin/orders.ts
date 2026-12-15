@@ -19,7 +19,7 @@ export const STATUS_LABEL: Record<OrderStatus, string> = {
 
 /** The one button that moves an order on: Waiting → Confirmed → Delivered. Corrections, hold and cancelling sit behind a fold. */
 export const NEXT_STEP: Partial<Record<OrderStatus, { status: OrderStatus; label: string }>> = {
-  pending_cod: { status: 'confirmed', label: 'Mark confirmed' },
+  pending_cod: { status: 'confirmed', label: 'Mark confirmed (I’ve spoken to them)' },
   confirmed: { status: 'delivered', label: 'Mark delivered' },
   processing: { status: 'delivered', label: 'Mark delivered' },
   shipped: { status: 'delivered', label: 'Mark delivered' },
@@ -89,6 +89,7 @@ export const NEEDS_ATTENTION: OrderStatus[] = ['pending_cod', 'confirmed']
 /** The admin's tabs (owner, 17 November 2026): Waiting, Confirmed, Delivered, Hold, Cancelled and Test. */
 export const FILTERS = [
   { key: 'attention', label: 'Needs attention' },
+  { key: 'verify', label: 'To verify' },
   { key: 'pending_cod', label: 'Waiting' },
   { key: 'confirmed', label: 'Confirmed' },
   { key: 'delivered', label: 'Delivered' },

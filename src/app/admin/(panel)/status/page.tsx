@@ -19,7 +19,7 @@ export default async function StatusPage() {
   return (
     <div className="flex flex-col gap-6">
       <header className="flex flex-col gap-2">
-        <h1 className="font-display text-2xl font-bold tracking-tight lg:text-4xl">Status</h1>
+        <h1 className="text-2xl font-bold tracking-tight text-zinc-950 lg:text-3xl">Status</h1>
         <p className="flex flex-wrap items-center gap-2 text-[15px] text-zinc-600">
           <StatusBadge level={overall} label={overall === 'warn' ? 'Partly set up' : undefined} />
           {HEADLINE[overall]}

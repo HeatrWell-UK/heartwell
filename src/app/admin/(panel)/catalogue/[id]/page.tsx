@@ -22,7 +22,7 @@ export default async function EditProductPage({ params, searchParams }: { params
         <Link href="/admin/catalogue" className="flex min-h-10 items-center gap-1.5 self-start text-sm font-semibold text-zinc-600">
           <ArrowLeftIcon aria-hidden="true" size={16} /> Catalogue
         </Link>
-        <h1 className="font-display text-2xl font-bold tracking-tight lg:text-4xl">{product.title}</h1>
+        <h1 className="text-2xl font-bold tracking-tight text-zinc-950 lg:text-3xl">{product.title}</h1>
         <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm font-semibold text-zinc-700">
           {product.is_active ? (
             <a href={`/products/${product.slug}`} target="_blank" rel="noopener" className="flex min-h-10 items-center gap-1.5 underline underline-offset-2">

@@ -71,7 +71,7 @@ export default async function WorkstationPage({ searchParams }: { searchParams: 
   return (
     <div className="flex flex-col gap-6">
       <header className="flex flex-col gap-3">
-        <h1 className="font-display text-2xl font-bold tracking-tight lg:text-4xl">Workstation</h1>
+        <h1 className="text-2xl font-bold tracking-tight text-zinc-950 lg:text-3xl">Workstation</h1>
         <p className="text-[15px] text-zinc-600">
           Every open task from the last 60 days, grouped by what it needs. Each row opens the record where the real action is: Verify, Send Purchase and Hold live on the order,
           never here. A customer’s own Confirm is not a verified sale.

@@ -38,7 +38,7 @@ export default async function BusinessPage({ searchParams }: { searchParams: Pro
   return (
     <div className="flex flex-col gap-6">
       <header className="flex flex-col gap-3">
-        <h1 className="font-display text-2xl font-bold tracking-tight lg:text-4xl">Business</h1>
+        <h1 className="text-2xl font-bold tracking-tight text-zinc-950 lg:text-3xl">Business</h1>
         <p className="text-[15px] text-zinc-600">
           Real orders placed in the period (test orders excluded), at their order value. These are takings, not profit: costs aren’t recorded here.
         </p>

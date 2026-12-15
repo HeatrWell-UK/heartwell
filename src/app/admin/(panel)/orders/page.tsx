@@ -25,19 +25,24 @@ export default async function OrdersPage({ searchParams }: Props) {
   const [outboxRes, consentRes] = ids.length
     ? await Promise.all([
         db.from('conversion_outbox').select('order_id, status').in('order_id', ids).eq('platform', 'meta').eq('event_name', 'Purchase'),
-        db.from('orders').select('id, tracking_consent').in('id', ids),
+        db.from('orders').select('id, tracking_consent, status, held_at, staff_verified_at').in('id', ids),
       ])
     : [{ data: [] }, { data: [] }]
   const metaOf = new Map(((outboxRes.data ?? []) as { order_id: string; status: string }[]).map((r) => [r.order_id, r.status]))
-  const consentOf = new Map(((consentRes.data ?? []) as { id: string; tracking_consent: string | null }[]).map((r) => [r.id, r.tracking_consent]))
+  type Extra = { id: string; tracking_consent: string | null; status: string; held_at: string | null; staff_verified_at: string | null }
+  const extraOf = new Map(((consentRes.data ?? []) as Extra[]).map((r) => [r.id, r]))
+  const consentOf = new Map([...extraOf.values()].map((r) => [r.id, r.tracking_consent]))
   const metaTag = (id: string, isTest: boolean) => {
     const st = metaOf.get(id)
     if (isTest) return null
+    // Run 25: an unverified confirmed order needs a person, not Meta: say so first.
+    const x = extraOf.get(id)
+    if (x && ['confirmed', 'delivered'].includes(x.status) && !x.staff_verified_at && !x.held_at) return { text: 'Verify with the customer', tone: 'warn' as const }
     if (st === 'sent' || st === 'sending') return { text: 'Meta: sent', tone: 'source' as const }
     if (st === 'pending' || st === 'failed') return { text: st === 'failed' ? 'Meta: failed' : 'Meta: waiting for you', tone: 'warn' as const }
     if (st === 'held') return { text: 'Meta: verify first', tone: 'hold' as const }
     if (st === 'skipped') return { text: 'Meta: skipped', tone: 'source' as const }
-    return consentOf.get(id) === 'granted' ? { text: 'Meta: not created yet', tone: 'source' as const } : { text: 'Meta: no consent', tone: 'source' as const }
+    return consentOf.get(id) === 'granted' ? { text: 'Meta: after confirmation', tone: 'source' as const } : { text: 'Meta: no ad consent', tone: 'source' as const }
   }
   const lastPage = Math.max(1, Math.ceil(total / PER_PAGE))
   const href = (f: FilterKey, p = 1) => {
@@ -47,13 +52,13 @@ export default async function OrdersPage({ searchParams }: Props) {
     return `/admin/orders?${params.toString()}`
   }
   const countFor = (f: FilterKey) =>
-    f === 'attention' ? overview.attention : f === 'all' ? overview.all : f === 'test' ? overview.test : f === 'hold' ? overview.held : (overview.counts[f] ?? 0)
+    f === 'attention' ? overview.attention : f === 'verify' ? overview.toVerify : f === 'all' ? overview.all : f === 'test' ? overview.test : f === 'hold' ? overview.held : (overview.counts[f] ?? 0)
 
   return (
     <div className="flex flex-col gap-5">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="font-display text-2xl font-bold tracking-tight lg:text-4xl">Orders</h1>
+          <h1 className="text-2xl font-bold tracking-tight text-zinc-950 lg:text-3xl">Orders</h1>
           <p className="mt-1 text-sm text-zinc-500">
             {overview.all} real orders · {overview.test} test
           </p>
@@ -66,11 +71,12 @@ export default async function OrdersPage({ searchParams }: Props) {
 
       {sp.deleted && <p className="rounded-lg bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-900 ring-1 ring-emerald-200">Test order {sp.deleted} deleted.</p>}
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
         <Tile href={href('attention')} label="Needs attention" value={String(overview.attention)} note="Waiting or confirmed" dark />
         <Tile href={href('attention')} label="To collect" value={formatPrice(overview.openValue)} note="On open orders" />
         <Tile href={href('confirmed')} label="To deliver" value={String(overview.counts.confirmed ?? 0)} note={`Confirmed · ${overview.confirmedWithDate} with a preferred day`} />
         <Tile href={href('hold')} label="On hold" value={String(overview.held)} note="Can’t reach them, or asked to wait" />
+        <Tile href={href('verify')} label="To verify" value={String(overview.toVerify)} note="Confirmed, not yet verified by staff" />
       </div>
 
       <form action="/admin/orders" className="flex gap-2" role="search">

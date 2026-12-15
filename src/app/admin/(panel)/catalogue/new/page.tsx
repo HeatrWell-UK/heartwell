@@ -23,7 +23,7 @@ export default async function NewProductPage({ searchParams }: { searchParams: P
         <Link href="/admin/catalogue" className="flex min-h-10 items-center gap-1.5 self-start text-sm font-semibold text-zinc-600">
           <ArrowLeftIcon aria-hidden="true" size={16} /> Catalogue
         </Link>
-        <h1 className="font-display text-2xl font-bold tracking-tight lg:text-4xl">{source ? `Copy of ${source.title}` : 'New product'}</h1>
+        <h1 className="text-2xl font-bold tracking-tight text-zinc-950 lg:text-3xl">{source ? `Copy of ${source.title}` : 'New product'}</h1>
         <p className="text-[15px] text-zinc-600">
           {source
             ? 'Everything is copied except the SKUs. It starts hidden, so nothing shows in the shop until you tick “Shown in the shop”.'

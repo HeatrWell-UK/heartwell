@@ -337,7 +337,7 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
   return (
     <div className="flex flex-col gap-6">
       <header className="flex flex-col gap-2">
-        <h1 className="font-display text-2xl font-bold tracking-tight lg:text-4xl">Leads</h1>
+        <h1 className="text-2xl font-bold tracking-tight text-zinc-950 lg:text-3xl">Leads</h1>
         <p className="flex items-start gap-2 text-[15px] text-zinc-600">
           <ChatCircleTextIcon aria-hidden="true" size={20} className="mt-0.5 shrink-0" />
           {INTRO[tab]}

@@ -10,19 +10,27 @@ import { leadCounts } from '@/lib/admin/load-leads'
 import { createClient } from '@/lib/supabase/server'
 import { dualTime } from '@/lib/admin/orders'
 import { formatPrice } from '@/lib/format'
-import { cn } from '@/lib/cn'
+import { Metric, Metrics, PageHeader, Panel } from '@/components/admin/AdminUi'
+import { deadlineText, SIGNAL_LABEL, summary, verificationDueByOrder, type ClassifiedRow } from '@/lib/admin/conversions'
 
 export const metadata: Metadata = { title: 'Home' }
 export const dynamic = 'force-dynamic'
 
 export default async function AdminHomePage() {
-  const [{ data, checks }, overview, recent, leads, reviews] = await Promise.all([
+  const [{ data, checks }, overview, recent, leads, reviews, conv] = await Promise.all([
     loadStatus(),
     orderOverview(),
     listOrders({ filter: 'all', q: '', page: 1 }),
     leadCounts(),
     createClient().then((db) => db.from('reviews').select('id', { count: 'exact', head: true }).eq('is_approved', false)),
+    // Run 25: what the conversion console says needs a person, so it's seen on the first screen.
+    createClient().then((db) => db.rpc('admin_conversion_overview')),
   ])
+  const convData = (conv.data ?? null) as unknown as { at: string; rows: ClassifiedRow[] } | null
+  const convNow = convData?.at ? new Date(convData.at) : new Date()
+  const due = verificationDueByOrder(convData?.rows ?? [], convNow)
+  const sig = summary(convData?.rows ?? [])
+  const readyEvents = sig.metaPurchaseReady + sig.metaDeliveryReady + sig.ga4Ready
   const waiting = [
     { label: 'samples to post', count: leads.samples, href: '/admin/leads?tab=samples' },
     { label: 'messages', count: leads.messages, href: '/admin/leads?tab=messages' },
@@ -33,38 +41,49 @@ export default async function AdminHomePage() {
   // The Health card: what needs fixing, in the Status page's words. It grows as tracking and jobs arrive (Phases 14 and 17).
   const problems = checks.filter((c) => c.level !== 'ok')
 
-  const tiles = [
-    { label: 'Needs attention', value: String(overview.attention), href: '/admin/orders?filter=attention' },
-    { label: overview.held ? `Waiting (${overview.held} on hold)` : 'Waiting', value: String(overview.counts.pending_cod ?? 0), href: '/admin/orders?filter=pending_cod' },
-    { label: 'To collect', value: formatPrice(overview.openValue), href: '/admin/orders?filter=attention' },
-    { label: 'Products on sale', value: String(data?.catalogue.active_products ?? 0), href: '/admin/catalogue' },
-  ]
 
   return (
     <div className="flex flex-col gap-6 lg:gap-8">
-      <header className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="font-display text-2xl font-bold tracking-tight lg:text-4xl">Overview</h1>
-          <p className="mt-1 text-[15px] text-zinc-500">Orders, products and the health of the shop.</p>
-        </div>
-        <Link href="/admin/orders/new" className="flex min-h-11 items-center gap-2 rounded-lg bg-[#140b0e] px-4 text-sm font-semibold text-white hover:text-white">
-          <PlusIcon aria-hidden="true" size={18} weight="bold" />
-          WhatsApp or phone order
-        </Link>
-      </header>
-
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-6">
-        {tiles.map((t, i) => (
-          <Link
-            key={t.label}
-            href={t.href}
-            className={cn('rounded-xl p-5 lg:p-6', i === 0 ? 'bg-[#140b0e] text-white shadow-lg hover:text-white' : 'border border-zinc-200 bg-white text-zinc-900 shadow-sm hover:text-zinc-900')}
-          >
-            <span className={cn('block text-xs font-semibold uppercase tracking-wider', i === 0 ? 'text-zinc-400' : 'text-zinc-500')}>{t.label}</span>
-            <span className={cn('mt-2 block text-3xl font-bold tabular-nums', i === 0 && 'text-gold-pale')}>{t.value}</span>
+      <PageHeader
+        title="Overview"
+        intro="Orders, what needs you, and the health of the shop."
+        actions={
+          <Link href="/admin/orders/new" className="flex min-h-11 items-center gap-2 rounded-lg bg-[#140b0e] px-4 text-sm font-semibold text-white hover:text-white">
+            <PlusIcon aria-hidden="true" size={18} weight="bold" />
+            WhatsApp or phone order
           </Link>
-        ))}
-      </div>
+        }
+      />
+
+      <Metrics>
+        <Metric label="Needs attention" value={overview.attention} note="Waiting or confirmed orders" tone={overview.attention ? 'action' : 'plain'} href="/admin/orders?filter=attention" />
+        <Metric label="To verify" value={overview.toVerify} note="Confirmed, not verified by staff" tone={overview.toVerify ? 'action' : 'plain'} href="/admin/orders?filter=verify" />
+        <Metric label="To collect" value={formatPrice(overview.openValue)} note="On open orders" href="/admin/orders?filter=attention" />
+        <Metric label="Signals ready" value={readyEvents} note="Meta and GA4 events to review" tone={readyEvents ? 'ready' : 'plain'} href="/admin/meta?state=ready" />
+      </Metrics>
+
+      {due.length > 0 && (
+        <Panel title="Verify before the deadline" tone="action" id="home-verify">
+          <ul className="flex flex-col gap-2 text-sm">
+            {due.map((o) => (
+              <li key={o.order_id} className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                <Link href={`/admin/orders/${o.order_id}#next-step`} className="font-mono font-bold underline">
+                  {o.reference}
+                </Link>
+                <span className="tabular-nums">{formatPrice(o.total)}</span>
+                <span className="text-zinc-700">
+                  {o.deadlines.map((d) => `${SIGNAL_LABEL[d.signal]} by ${deadlineText(d.expires_at, convNow)}`).join(' · ')}
+                </span>
+              </li>
+            ))}
+          </ul>
+          <p className="text-xs text-zinc-600">Only after speaking to the customer. Open the order and press Verify.</p>
+        </Panel>
+      )}
+
+      <p className="text-sm text-zinc-600">
+        {overview.held ? `${overview.counts.pending_cod ?? 0} waiting (${overview.held} on hold)` : `${overview.counts.pending_cod ?? 0} waiting`} · {data?.catalogue.active_products ?? 0} products on sale
+      </p>
 
       {waiting.length > 0 && (
         <section aria-label="Waiting for you" className="flex flex-wrap items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 p-4">

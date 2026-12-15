@@ -93,7 +93,7 @@ export default async function SourceReviewPage({ searchParams }: { searchParams:
   return (
     <div className="flex flex-col gap-6">
       <header className="flex flex-col gap-3">
-        <h1 className="font-display text-2xl font-bold tracking-tight lg:text-4xl">Source review</h1>
+        <h1 className="text-2xl font-bold tracking-tight text-zinc-950 lg:text-3xl">Source review</h1>
         <p className="text-[15px] text-zinc-600">
           Where each order came from, on the evidence. If you know how a customer found us, add it on the order (Source, with a note). If you don’t, leave it: unknown stays unknown.
           A WhatsApp reference is a candidate only; a visit close in time is never proof. Test orders are left out.

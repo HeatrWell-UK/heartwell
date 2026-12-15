@@ -2,8 +2,16 @@
 
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
-import { BATCH_CAP, CLASS_LABEL, KIND_LABEL, receiptLine, timeLeft, type ConversionClass, type SelectedResult, type SendKind } from '@/lib/admin/conversions'
+import { BATCH_CAP, CLASS_LABEL, KIND_LABEL, receiptLine, timeLeft, deadlineText, type ConversionClass, type SelectedResult, type SendKind } from '@/lib/admin/conversions'
 import { sendSelected } from './actions'
+
+const REVIEW_LABEL: Record<SendKind, string> = {
+  purchase: 'Review eligible Meta Purchases',
+  delivered: 'Review eligible Meta Deliveries',
+  ga4: 'Review eligible GA4 Purchases',
+  all: 'Review all eligible signals',
+}
+const EVENT_NAME: Record<string, string> = { 'meta:Purchase': 'Meta Purchase', 'meta:OrderDelivered': 'Meta Delivery', 'ga4:purchase': 'GA4 Purchase' }
 
 export interface KindPreview {
   kind: SendKind
@@ -37,7 +45,7 @@ export function SendEligible({ previews }: { previews: KindPreview[] }) {
     <section aria-labelledby="send-eligible" className="flex flex-col gap-3 rounded-xl bg-white p-4 ring-1 ring-zinc-200">
       <div>
         <h2 id="send-eligible" className="text-lg font-bold">
-          Send eligible
+          Send what’s ready
         </h2>
         <p className="text-sm text-zinc-600">
           Only staff-verified, consented, in-date events of real orders go. You see the exact list (at most {BATCH_CAP}); only those are sent, each checked again. Every press is logged. Sent events can’t be withdrawn.
@@ -60,7 +68,7 @@ export function SendEligible({ previews }: { previews: KindPreview[] }) {
                 }}
                 className="min-h-11 rounded-lg bg-zinc-900 px-3 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:bg-zinc-300 disabled:text-zinc-600"
               >
-                Review {label.replace(' (', ' · ').replace(')', '')} ({n + p.later})
+                {REVIEW_LABEL[p.kind]} ({n + p.later})
               </button>
               {Object.keys(p.excluded).length > 0 && (
                 <p className="text-xs text-zinc-500">
@@ -79,8 +87,8 @@ export function SendEligible({ previews }: { previews: KindPreview[] }) {
                     {p.batch.map((e) => (
                       <li key={e.id} className="flex justify-between gap-2 border-b border-zinc-200 py-1 last:border-0">
                         <span className="font-mono">{e.ref}</span>
-                        <span>{e.event.replace(':', ' ')}</span>
-                        <span className="text-zinc-500">{timeLeft(e.expiresAt)}</span>
+                        <span>{EVENT_NAME[e.event] ?? e.event.replace(':', ' ')}</span>
+                        <span className="text-zinc-500">{e.expiresAt ? deadlineText(e.expiresAt) : timeLeft(e.expiresAt)}</span>
                       </li>
                     ))}
                   </ul>

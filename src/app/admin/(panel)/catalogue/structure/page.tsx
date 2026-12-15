@@ -57,7 +57,7 @@ export default async function StructurePage({ searchParams }: { searchParams: Pr
         <Link href="/admin/catalogue" className="flex min-h-10 items-center gap-1.5 self-start text-sm font-semibold text-zinc-600">
           <ArrowLeftIcon aria-hidden="true" size={16} /> Catalogue
         </Link>
-        <h1 className="font-display text-2xl font-bold tracking-tight lg:text-4xl">Structure</h1>
+        <h1 className="text-2xl font-bold tracking-tight text-zinc-950 lg:text-3xl">Structure</h1>
         <p className="text-[15px] text-zinc-600">
           How the catalogue is organised. A new kind of product starts with its type here; see the guide “Adding a product type” in the project docs.
         </p>

@@ -24,7 +24,7 @@ export default async function AdminVideosPage() {
   return (
     <div className="flex flex-col gap-6">
       <header className="flex flex-col gap-2">
-        <h1 className="font-display text-2xl font-bold tracking-tight lg:text-4xl">Videos</h1>
+        <h1 className="text-2xl font-bold tracking-tight text-zinc-950 lg:text-3xl">Videos</h1>
         <p className="text-[15px] text-zinc-600">
           Short videos on product pages: a customer’s sofa in their room, or one of yours. Only post a customer’s video with their permission.
         </p>

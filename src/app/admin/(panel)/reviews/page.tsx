@@ -40,7 +40,7 @@ export default async function AdminReviewsPage({ searchParams }: { searchParams:
   return (
     <div className="flex flex-col gap-6">
       <header className="flex flex-col gap-2">
-        <h1 className="font-display text-2xl font-bold tracking-tight lg:text-4xl">Reviews</h1>
+        <h1 className="text-2xl font-bold tracking-tight text-zinc-950 lg:text-3xl">Reviews</h1>
         <p className="text-[15px] text-zinc-600">
           Every review comes from the private link in a customer’s review email, so each one is from a real order. Publish genuine reviews, good or bad; hide or delete only spam, abuse or
           personal details.

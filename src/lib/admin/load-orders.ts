@@ -20,6 +20,8 @@ export async function listOrders({ filter, q, page }: { filter: FilterKey; q: st
   if (filter === 'attention') query = query.in('status', NEEDS_ATTENTION).eq('is_test', false)
   else if (filter === 'test') query = query.eq('is_test', true)
   else if (filter === 'hold') query = query.not('held_at', 'is', null)
+  // Run 25: confirmed (or delivered) real orders that no staff member has verified yet.
+  else if (filter === 'verify') query = query.in('status', ['confirmed', 'delivered']).is('staff_verified_at', null).is('held_at', null).eq('is_test', false)
   else if (filter !== 'all') query = query.eq('status', filter)
   const search = searchFilter(q)
   if (search) query = query.or(search)
@@ -32,7 +34,7 @@ export async function listOrders({ filter, q, page }: { filter: FilterKey; q: st
 /** The workload: counts per status (real orders only) and what's still to collect. */
 export async function orderOverview() {
   const supabase = await createClient()
-  const { data, error } = await supabase.from('orders').select('status, is_test, total_amount, preferred_delivery_date, held_at').limit(10000)
+  const { data, error } = await supabase.from('orders').select('status, is_test, total_amount, preferred_delivery_date, held_at, staff_verified_at').limit(10000)
   if (error) throw new Error(`Orders: ${error.message}`)
   const real = data.filter((o) => !o.is_test)
   const counts: Record<string, number> = {}
@@ -43,6 +45,7 @@ export async function orderOverview() {
     all: real.length,
     test: data.length - real.length,
     held: real.filter((o) => o.held_at).length,
+    toVerify: real.filter((o) => ['confirmed', 'delivered'].includes(o.status) && !o.staff_verified_at && !o.held_at).length,
     confirmedWithDate: real.filter((o) => o.status === 'confirmed' && o.preferred_delivery_date).length,
     attention: NEEDS_ATTENTION.reduce((n, s) => n + (counts[s] ?? 0), 0),
     openValue: open.reduce((n, o) => n + Number(o.total_amount), 0),

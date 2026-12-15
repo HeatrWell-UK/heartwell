@@ -108,7 +108,7 @@ export default async function CataloguePage({ searchParams }: { searchParams: Pr
   return (
     <div className="flex flex-col gap-6">
       <header className="flex flex-col gap-3">
-        <h1 className="font-display text-2xl font-bold tracking-tight lg:text-4xl">Catalogue</h1>
+        <h1 className="text-2xl font-bold tracking-tight text-zinc-950 lg:text-3xl">Catalogue</h1>
         <p className="text-[15px] text-zinc-600">Every product, hidden ones included. Changes show in the shop on the next visit.</p>
         <div className="flex flex-wrap gap-2">
           <Link href="/admin/catalogue/new" className="flex min-h-11 items-center gap-2 rounded-lg bg-zinc-900 px-4 text-sm font-semibold text-white">

@@ -55,7 +55,7 @@ export default async function TrackingPage() {
   return (
     <div className="flex flex-col gap-6">
       <header className="flex flex-col gap-2">
-        <h1 className="font-display text-2xl font-bold tracking-tight lg:text-4xl">Tracking</h1>
+        <h1 className="text-2xl font-bold tracking-tight text-zinc-950 lg:text-3xl">Tracking</h1>
         <p className="text-[15px] text-zinc-600">
           Meta (Pixel and Conversions API) and Google Analytics 4. Purchases go from the server only after staff verify the order (a customer’s own Confirm isn’t enough), with consent, within Meta’s 7 days, exactly once. The full ledger is on Meta signals. Personal details are only ever sent hashed, and never order numbers or private links.
         </p>

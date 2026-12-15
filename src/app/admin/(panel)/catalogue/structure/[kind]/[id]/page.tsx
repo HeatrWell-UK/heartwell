@@ -86,7 +86,7 @@ export default async function StructureItemPage({ params, searchParams }: { para
           <ArrowLeftIcon aria-hidden="true" size={16} /> Structure
         </Link>
         <p className="text-xs font-semibold uppercase tracking-wider text-zinc-500">{KINDS[kind].one}</p>
-        <h1 className="font-display text-2xl font-bold tracking-tight lg:text-4xl">{title}</h1>
+        <h1 className="text-2xl font-bold tracking-tight text-zinc-950 lg:text-3xl">{title}</h1>
       </header>
       {form}
       {remove}

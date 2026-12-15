@@ -15,7 +15,8 @@ import { ALLOWED_MOVES, canHold, dualTime, HOLD_REASONS, holdMessage, isStatus, 
 import { toEmailData } from '@/lib/admin/order-view'
 import { confirmRequestMessage, copyBlock } from '@/lib/email/order-emails'
 import { outboxAction, verifyOrder } from '../../tracking/actions'
-import { SignalStatus, type OutboxRow } from '@/components/admin/SignalStatus'
+import { OrderSignals } from '@/components/admin/OrderSignals'
+import { deadlineText, SIGNAL_LABEL, signalOf, type ClassifiedRow } from '@/lib/admin/conversions'
 import { purchaseWindow, purchaseWindowText, OUTBOX_NOTE } from '@/lib/tracking/purchase-window'
 import { formatPrice } from '@/lib/format'
 import { formatDeliveryDate } from '@/lib/delivery/window'
@@ -77,8 +78,8 @@ export default async function OrderPage({ params, searchParams }: Props) {
   const [visitResult, purchaseResult, signalsResult] = await Promise.all([
     order.arrival_id ? db.rpc('find_visits', { p_input: { arrival_id: order.arrival_id, include_tests: true } }) : null,
     db.from('conversion_outbox').select('id, status, note').eq('order_id', order.id).eq('platform', 'meta').eq('event_name', 'Purchase').maybeSingle(),
-    // Run 6 recovery: every signal for this order, for the always-visible status panel.
-    db.from('conversion_outbox').select('platform, event_name, status, skip_reason, sent_at').eq('order_id', order.id),
+    // Run 25: this order's signals as the database classifies them (same source as Conversions).
+    db.rpc('admin_conversion_overview'),
   ])
   // Run 19B: staff-confirmed source links and their audit trail.
   const [ownVisit, sourceLog] = await Promise.all([db.rpc('own_visit_check', { p_order_id: order.id }), db.rpc('order_source_log', { p_order_id: order.id })])
@@ -87,6 +88,11 @@ export default async function OrderPage({ params, searchParams }: Props) {
   const linkedVisit = ((visitResult?.data as { visits?: FoundVisit[] } | null)?.visits ?? [])[0] ?? null
   const manualOrder = order.source === 'whatsapp' || order.source === 'phone'
   const purchase = purchaseResult.data
+  const overview = (signalsResult.data ?? null) as unknown as { at: string; rows: ClassifiedRow[] } | null
+  const signalRows = (overview?.rows ?? []).filter((r) => r.order_id === order.id)
+  const signalNow = overview?.at ? new Date(overview.at) : new Date()
+  const verifyDeadlines = signalRows.filter((r) => r.class === 'needs_verification' && r.expires_at && Date.parse(r.expires_at) > signalNow.getTime())
+  const analyticsText = order.source !== 'website' ? 'not recorded (phone or WhatsApp order)' : order.ga_client_id ? 'allowed at checkout' : 'not given at checkout'
   const purchaseGone = purchase?.status === 'sent' || purchase?.status === 'sending'
   // Purchases go to Meta only by hand (owner, 15 November 2026): a button here and on the Tracking page.
   const purchaseWaiting = purchase && ['pending', 'held', 'failed'].includes(purchase.status)
@@ -98,6 +104,7 @@ export default async function OrderPage({ params, searchParams }: Props) {
   const msgOrder = { reference: order.reference ?? '', customerName: order.customer_name, customerPhone: order.customer_phone, totalAmount: order.total_amount - order.deposit_paid, cancellationReason: order.cancellation_reason }
   const moved = sp.moved && isStatus(sp.moved) ? sp.moved : null
   const held = Boolean(order.held_at)
+  const needsVerify = !order.is_test && !order.held_at && !order.staff_verified_at && (status === 'confirmed' || status === 'delivered')
   const tell = whatsAppTo(order.customer_phone, held ? holdMessage(msgOrder, `${SITE_URL}/confirm-order/${order.id}`) : statusMessage(msgOrder, status, links))
   const ahead = stageAheadOfStatus({ status: order.status, confirmedAt: order.confirmed_at, processingAt: order.processing_at, shippedAt: order.shipped_at, deliveredAt: order.delivered_at })
   const pushes = ((pushLog.data ?? []) as unknown as (PushRow & { pushed_at: string; manual: boolean })[])
@@ -168,7 +175,46 @@ export default async function OrderPage({ params, searchParams }: Props) {
         </p>
       )}
 
-      <section aria-label="Next step" className={`${card} flex flex-col gap-2`}>
+      <ol aria-label="Order progress" className="grid grid-cols-2 gap-2 text-xs sm:grid-cols-4">
+        {[
+          { label: 'Placed', done: true, at: order.created_at },
+          { label: order.confirmed_by === 'customer' ? 'Confirmed by customer link' : 'Confirmed by staff', done: Boolean(order.confirmed_at) && status !== 'pending_cod', at: order.confirmed_at },
+          { label: 'Verified by staff', done: Boolean(order.staff_verified_at), at: order.staff_verified_at },
+          { label: 'Delivered', done: status === 'delivered', at: order.delivered_at },
+        ].map((step, i) => (
+          <li key={step.label} className={`flex flex-col rounded-lg border px-3 py-2 ${step.done ? 'border-emerald-200 bg-emerald-50 text-emerald-900' : 'border-zinc-200 bg-white text-zinc-600'}`}>
+            <span className="font-semibold">
+              {i + 1}. {step.done ? '✓ ' : ''}
+              {step.label}
+            </span>
+            {step.done && dualTime(step.at) && <span>{dualTime(step.at)!.uk} UK</span>}
+            {!step.done && <span>{status === 'cancelled' ? 'Cancelled' : 'Not yet'}</span>}
+          </li>
+        ))}
+      </ol>
+
+      <section id="next-step" aria-label="Next step" className={`${card} flex flex-col gap-2 scroll-mt-4`}>
+        {!order.is_test && !held && !order.staff_verified_at && (status === 'confirmed' || status === 'delivered') && (
+          <div className="flex flex-col gap-2 rounded-lg bg-amber-50 p-3 ring-1 ring-amber-300" data-verify-step="">
+            <p className="text-[15px] font-bold text-amber-950">Step needed: verify this order with the customer</p>
+            <p className="text-sm text-amber-950">
+              {order.confirmed_by === 'customer' ? 'The customer confirmed it themselves on their own link, which doesn’t count as staff verification. ' : ''}
+              Speak to them (call or WhatsApp). If the order is right, press Verify. Only verified orders can send a Purchase to Meta or Google. Your name and the time are recorded.
+            </p>
+            {verifyDeadlines.length > 0 && (
+              <ul className="text-sm text-amber-950">
+                {verifyDeadlines.map((r) => (
+                  <li key={`${r.platform}-${r.event_name}`}>
+                    <strong>{SIGNAL_LABEL[signalOf(r)!]}</strong> deadline: {deadlineText(r.expires_at, signalNow)}
+                  </li>
+                ))}
+              </ul>
+            )}
+            <div className="flex flex-wrap gap-2">
+              <ActButton act={verifyOrder.bind(null, order.id)} label="Verify: I’ve spoken to the customer" tone="primary" confirm={`Verify ${order.reference}? You’ve spoken to the customer and the details are right.`} />
+            </div>
+          </div>
+        )}
         {held && (
           <div className="flex flex-col gap-2 rounded-lg bg-sky-50 px-3 py-2.5 text-sm text-sky-950 ring-1 ring-sky-200">
             <p>
@@ -190,7 +236,10 @@ export default async function OrderPage({ params, searchParams }: Props) {
           <form action={changeStatus}>
             <input type="hidden" name="id" value={order.id} />
             <input type="hidden" name="status" value={next.status} />
-            <button type="submit" className="flex min-h-12 w-full items-center justify-center rounded-lg bg-zinc-900 px-4 font-semibold text-white">
+            <button
+              type="submit"
+              className={`flex min-h-12 w-full items-center justify-center rounded-lg px-4 font-semibold ${needsVerify ? 'bg-white text-zinc-900 ring-1 ring-zinc-300' : 'bg-zinc-900 text-white'}`}
+            >
               {next.label} →
             </button>
           </form>
@@ -199,25 +248,14 @@ export default async function OrderPage({ params, searchParams }: Props) {
         )}
         {status === 'pending_cod' && !held && (
           <p className="text-xs text-zinc-500">
-            The customer was asked to message us on WhatsApp for confirmation. Send them their details (the button below): the message carries their confirm
-            link, so they can press Confirm themselves. If they reply CONFIRM or confirm on the phone instead, mark it confirmed here.
+            Speak to the customer first. When they confirm with you on the phone or WhatsApp, press Mark confirmed: that one step also records your staff
+            verification, so nothing else is needed. If they press Confirm on their own link instead, you’ll still need to verify it here after speaking to them.
           </p>
         )}
         {tell && !moved && (
           <a href={tell} target="_blank" rel="noopener noreferrer" className="flex min-h-11 items-center justify-center rounded-lg px-4 text-sm font-semibold text-emerald-800 ring-1 ring-emerald-300">
             {held ? 'Tell them it’s on hold, on WhatsApp' : status === 'pending_cod' ? 'Send them their details on WhatsApp' : `WhatsApp ${order.customer_name.split(/\s+/)[0]} about this`}
           </a>
-        )}
-        {!order.is_test && !held && !order.staff_verified_at && (status === 'confirmed' || status === 'delivered') && (
-          <div className="flex flex-col gap-2 border-t border-zinc-100 pt-3">
-            <p className="text-sm text-zinc-700">
-              <strong>Not verified yet.</strong> {order.confirmed_by === 'customer' ? 'The customer confirmed this themselves. ' : ''}Once you’ve spoken to them
-              and the details are right, verify it: only verified orders can go to Meta as a Purchase.
-            </p>
-            <div className="flex flex-wrap gap-2">
-              <ActButton act={verifyOrder.bind(null, order.id)} label="Verify: I’ve spoken to the customer" tone="primary" confirm={`Verify ${order.reference}? You’ve spoken to the customer and the details are right.`} />
-            </div>
-          </div>
         )}
         {purchaseWaiting && !order.is_test && !held && order.staff_verified_at && (
           <div className="flex flex-col gap-2 border-t border-zinc-100 pt-3">
@@ -236,7 +274,7 @@ export default async function OrderPage({ params, searchParams }: Props) {
         )}
         {purchaseWaiting && !order.is_test && held && <p className="text-xs text-zinc-500">The Meta Purchase waits until it’s confirmed again.</p>}
         {purchaseGone && <p className="text-xs text-zinc-500">Meta has this order’s Purchase.</p>}
-        <SignalStatus rows={(signalsResult.data ?? []) as OutboxRow[]} consent={order.tracking_consent} isTest={order.is_test} delivered={status === 'delivered'} />
+        <OrderSignals rows={signalRows} now={signalNow} isTest={order.is_test} adsConsent={order.tracking_consent} analytics={analyticsText} />
         {purchase?.note && OUTBOX_NOTE[purchase.note] && <p className="text-xs font-semibold text-amber-800">{OUTBOX_NOTE[purchase.note]}</p>}
         {canHold(status) && !held && (
           <details className="border-t border-zinc-100 pt-3">

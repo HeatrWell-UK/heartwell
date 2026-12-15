@@ -54,7 +54,7 @@ export default async function AdminMorePage() {
   const { count } = await (await createClient()).from('reviews').select('id', { count: 'exact', head: true }).eq('is_approved', false)
   return (
     <div className="flex flex-col gap-6">
-      <h1 className="font-display text-2xl font-bold tracking-tight">More</h1>
+      <h1 className="text-2xl font-bold tracking-tight text-zinc-950 lg:text-3xl">More</h1>
       {MORE_GROUPS.map((g) => (
         <section key={g.key} aria-labelledby={`more-${g.key}`} className="flex flex-col gap-2">
           <h2 id={`more-${g.key}`} className="px-1 text-xs font-semibold uppercase tracking-[0.08em] text-zinc-500">
