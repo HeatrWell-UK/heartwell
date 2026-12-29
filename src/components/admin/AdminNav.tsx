@@ -5,6 +5,7 @@
 // five-tab bar on phones (Home, Orders, Leads, Catalogue, More). Both read
 // src/lib/admin/nav.ts, so every page appears exactly once.
 
+import { useState } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import {
@@ -54,6 +55,12 @@ const NAV_ICONS: Record<NavIconName, Icon> = {
 
 export function AdminNav({ email }: { email: string }) {
   const pathname = usePathname()
+  const [term, setTerm] = useState('')
+  const needle = term.trim().toLowerCase()
+  const groups = ADMIN_GROUPS.map(g => ({
+    ...g,
+    items: g.items.filter(item => [g.label, item.label, item.note].join(' ').toLowerCase().includes(needle)),
+  })).filter(g => g.items.length)
   const active = activeHref(pathname)
   const phone = activePhoneTab(pathname)
 
@@ -67,7 +74,10 @@ export function AdminNav({ email }: { email: string }) {
           <p className="mt-1 truncate text-xs text-zinc-500">{email}</p>
         </div>
         <nav aria-label="Admin" className="flex-1 overflow-y-auto px-3 py-3">
-          {ADMIN_GROUPS.map((g) => (
+          <input type="search" aria-label="Find an admin page" placeholder="Find a page or task" value={term}
+            onChange={e => setTerm(e.target.value)} className="mb-2 w-full rounded-lg bg-white/10 px-3 py-2 text-sm text-white placeholder:text-zinc-300" />
+          {!groups.length && <p role="status" className="p-3 text-sm text-white">No matching pages. Clear the search to see all tasks.</p>}
+          {groups.map((g) => (
             <div key={g.key} className="mb-3">
               <p id={`nav-${g.key}`} className="px-3 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-zinc-500">
                 {g.label}
@@ -79,7 +89,7 @@ export function AdminNav({ email }: { email: string }) {
                   return (
                     <li key={href}>
                       <Link
-                        href={href}
+                        href={href} onClick={() => setTerm('')}
                         aria-current={on ? 'page' : undefined}
                         className={cn(
                           'relative flex min-h-10 items-center gap-3 rounded-lg px-3 py-2 text-[15px] font-medium transition-colors focus-visible:outline-2 focus-visible:outline-gold-pale',

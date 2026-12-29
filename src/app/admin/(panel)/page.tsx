@@ -58,7 +58,7 @@ export default async function AdminHomePage() {
       <Metrics>
         <Metric label="Needs attention" value={overview.attention} note="Waiting or confirmed orders" tone={overview.attention ? 'action' : 'plain'} href="/admin/orders?filter=attention" />
         <Metric label="To verify" value={overview.toVerify} note="Confirmed, not verified by staff" tone={overview.toVerify ? 'action' : 'plain'} href="/admin/orders?filter=verify" />
-        <Metric label="To collect" value={formatPrice(overview.openValue)} note="On open orders" href="/admin/orders?filter=attention" />
+        <Metric label="To collect" value={formatPrice(overview.openValue)} note={`Open orders after ${formatPrice(overview.openDeposits)} in deposits`} href="/admin/orders?filter=attention" />
         <Metric label="Signals ready" value={readyEvents} note="Meta and GA4 events to review" tone={readyEvents ? 'ready' : 'plain'} href="/admin/meta?state=ready" />
       </Metrics>
 

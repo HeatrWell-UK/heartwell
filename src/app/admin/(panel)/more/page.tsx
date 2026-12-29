@@ -55,6 +55,12 @@ export default async function AdminMorePage() {
   return (
     <div className="flex flex-col gap-6">
       <h1 className="text-2xl font-bold tracking-tight text-zinc-950 lg:text-3xl">More</h1>
+      <div className="grid grid-cols-2 gap-2 text-sm font-semibold">
+        <Link className="rounded-xl bg-zinc-900 p-3 text-white hover:text-white" href="/admin/orders?filter=verify">Verify orders</Link>
+        <Link className="rounded-xl bg-zinc-900 p-3 text-white hover:text-white" href="/admin/meta">Review sends</Link>
+        <Link className="rounded-xl bg-white p-3 ring-1 ring-zinc-200" href="/admin/orders?filter=unscheduled">Delivery follow-up</Link>
+        <Link className="rounded-xl bg-white p-3 ring-1 ring-zinc-200" href="/admin/orders?filter=deposits">Deposits</Link>
+      </div>
       {MORE_GROUPS.map((g) => (
         <section key={g.key} aria-labelledby={`more-${g.key}`} className="flex flex-col gap-2">
           <h2 id={`more-${g.key}`} className="px-1 text-xs font-semibold uppercase tracking-[0.08em] text-zinc-500">

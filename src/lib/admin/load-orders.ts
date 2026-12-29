@@ -11,22 +11,25 @@ import { NEEDS_ATTENTION, searchFilter, type FilterKey } from './orders'
 export const PER_PAGE = 20
 
 const LIST_FIELDS = `id, reference, status, source, is_test, created_at, customer_name, customer_phone, postcode,
-  total_amount, has_made_to_order, preferred_delivery_date, whatsapp_reference, held_at, hold_reason,
+  total_amount, deposit_paid, has_made_to_order, preferred_delivery_date, whatsapp_reference, held_at, hold_reason,
   order_items(quantity)`
 
 export async function listOrders({ filter, q, page }: { filter: FilterKey; q: string; page: number }) {
   const supabase = await createClient()
   let query = supabase.from('orders').select(LIST_FIELDS, { count: 'exact' })
   if (filter === 'attention') query = query.in('status', NEEDS_ATTENTION).eq('is_test', false)
+  else if (filter === 'unscheduled') query = query.eq('status', 'confirmed').is('preferred_delivery_date', null).eq('is_test', false)
+  else if (filter === 'deposits') query = query.in('status', ['pending_cod', 'confirmed', 'processing', 'shipped']).gt('deposit_paid', 0).eq('is_test', false)
   else if (filter === 'test') query = query.eq('is_test', true)
-  else if (filter === 'hold') query = query.not('held_at', 'is', null)
+  else if (filter === 'hold') query = query.not('held_at', 'is', null).eq('is_test', false)
   // Run 25: confirmed (or delivered) real orders that no staff member has verified yet.
   else if (filter === 'verify') query = query.in('status', ['confirmed', 'delivered']).is('staff_verified_at', null).is('held_at', null).eq('is_test', false)
-  else if (filter !== 'all') query = query.eq('status', filter)
+  else if (filter !== 'all') query = query.eq('status', filter).eq('is_test', false)
+  else query = query.eq('is_test', false)
   const search = searchFilter(q)
   if (search) query = query.or(search)
   const from = (page - 1) * PER_PAGE
-  const { data, error, count } = await query.order('created_at', { ascending: false }).range(from, from + PER_PAGE - 1)
+  const { data, error, count } = await query.order('created_at', { ascending: filter === 'unscheduled' }).order('id').range(from, from + PER_PAGE - 1)
   if (error) throw new Error(`Orders: ${error.message}`)
   return { orders: data, total: count ?? 0 }
 }
@@ -34,7 +37,7 @@ export async function listOrders({ filter, q, page }: { filter: FilterKey; q: st
 /** The workload: counts per status (real orders only) and what's still to collect. */
 export async function orderOverview() {
   const supabase = await createClient()
-  const { data, error } = await supabase.from('orders').select('status, is_test, total_amount, preferred_delivery_date, held_at, staff_verified_at').limit(10000)
+  const { data, error } = await supabase.from('orders').select('status, is_test, total_amount, deposit_paid, preferred_delivery_date, held_at, staff_verified_at').limit(10000)
   if (error) throw new Error(`Orders: ${error.message}`)
   const real = data.filter((o) => !o.is_test)
   const counts: Record<string, number> = {}
@@ -48,7 +51,10 @@ export async function orderOverview() {
     toVerify: real.filter((o) => ['confirmed', 'delivered'].includes(o.status) && !o.staff_verified_at && !o.held_at).length,
     confirmedWithDate: real.filter((o) => o.status === 'confirmed' && o.preferred_delivery_date).length,
     attention: NEEDS_ATTENTION.reduce((n, s) => n + (counts[s] ?? 0), 0),
-    openValue: open.reduce((n, o) => n + Number(o.total_amount), 0),
+    deposits: open.filter((o) => Number(o.deposit_paid) > 0).length,
+    unscheduled: real.filter((o) => o.status === 'confirmed' && !o.preferred_delivery_date).length,
+    openDeposits: open.reduce((sum, order) => sum + Number(order.deposit_paid ?? 0), 0),
+    openValue: open.reduce((sum, order) => sum + Math.max(0, Number(order.total_amount) - Number(order.deposit_paid ?? 0)), 0),
   }
 }
 

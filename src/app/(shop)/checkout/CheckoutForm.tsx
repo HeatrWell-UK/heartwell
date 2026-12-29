@@ -87,6 +87,7 @@ export function CheckoutForm({ settings, windowLabel, earliestDate, latestDate, 
 
   const [quote, setQuote] = useState<{ key: string; value: CheckoutQuote } | null>(null)
   const [quoteError, setQuoteError] = useState<PlainError | null>(null)
+  const submitting = useRef(false)
   const [placing, setPlacing] = useState(false)
   const [error, setError] = useState<PlainError | null>(null)
   const [fieldErrors, setFieldErrors] = useState<Partial<Record<FieldKey, string>>>({})
@@ -239,6 +240,7 @@ export function CheckoutForm({ settings, windowLabel, earliestDate, latestDate, 
   }
 
   const submit = async () => {
+    if (submitting.current) return
     setError(null)
     const e = validate()
     setFieldErrors(e)
@@ -246,7 +248,16 @@ export function CheckoutForm({ settings, windowLabel, earliestDate, latestDate, 
     journey('place_order', { outcome: 'attempted' })
     if (Object.keys(e).length) {
       // Journeys: which kinds of field failed, never what was typed.
-      for (const k of Object.keys(e)) journey('validation_error', { fieldCategory: fieldCategoryFor(k), errorCode: 'check_failed', section: 'checkout' })
+      for (const k of Object.keys(e)) {
+        const missing = (k === 'phone' && !phone.trim()) ||
+          (k === 'name' && !name.trim()) ||
+          (k === 'postcode' && !address.postcode.trim())
+        journey('validation_error', {
+          fieldCategory: fieldCategoryFor(k),
+          errorCode: missing ? 'required' : 'check_failed',
+          section: 'checkout',
+        })
+      }
       setError({ code: 'BAD_INPUT', message: 'Please check the highlighted details.' })
       // Run 6 recovery: take the shopper straight to the first field that needs them.
       requestAnimationFrame(() => {
@@ -270,6 +281,7 @@ export function CheckoutForm({ settings, windowLabel, earliestDate, latestDate, 
       errorRef.current?.focus()
       return
     }
+    submitting.current = true
     setPlacing(true)
     // Run 23.2: checkout never asks for or changes the cookie choice; the order follows whatever the shopper already chose.
     rememberPostcode(address.postcode)
@@ -288,7 +300,7 @@ export function CheckoutForm({ settings, windowLabel, earliestDate, latestDate, 
       website,
       attribution: { touch: touchForOrder(), fbclid: sessionFbclid()?.fbclid ?? null },
       qa: isQaVisit(),
-    }).catch(() => ({ ok: false as const, error: { code: 'NETWORK', message: 'We couldn’t reach the shop. Please check your connection and try again; your order wasn’t placed.' } as PlainError }))
+    }).catch(() => ({ ok: false as const, error: { code: 'NETWORK', message: 'We lost the connection before we could confirm your order. Check for a confirmation or contact us before trying again to avoid ordering twice.' } as PlainError }))
     if (res.ok) {
       journey('place_order', { outcome: 'saved' })
       orderPlaced(shown.total)
@@ -296,6 +308,7 @@ export function CheckoutForm({ settings, windowLabel, earliestDate, latestDate, 
       router.push(`/order/${res.id}`)
       return
     }
+    submitting.current = false
     setPlacing(false)
     journey('place_order', { outcome: 'failed', errorCode: toCode(res.error.code) })
     setError(res.error)
