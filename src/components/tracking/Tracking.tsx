@@ -12,7 +12,7 @@ import { usePathname } from 'next/navigation'
 import { APP_ENV } from '@/config/env'
 import { isPrivatePath, liveAllowed, TRACKING, type TrackingMode } from '@/config/tracking'
 import { parseConsent } from '@/lib/tracking/consent'
-import { captureQa, captureTouch, consentStore, flushWithdrawals, isQaVisit, isStaffDevice, noteArrival, noteVisit, visitIds } from '@/lib/tracking/browser'
+import { captureQa, captureTouch, consentStore, flushHeldEvents, flushWithdrawals, isQaVisit, isStaffDevice, noteArrival, noteVisit, visitIds } from '@/lib/tracking/browser'
 import { redactedLocation } from '@/lib/tracking/redact'
 import { ConsentBanner, ConsentModal, ConsentSettings, consentAskable, consentLayout } from './ConsentBanner'
 
@@ -125,6 +125,11 @@ export function Tracking({ mode }: { mode: TrackingMode }) {
     if (isPrivatePath(pathname) || !consent.analytics || !window.__hwTracking?.gtag) return
     window.gtag?.('event', 'page_view', { page_location: redactedLocation(window.location.href), page_title: document.title })
   }, [pathname, consent.analytics])
+
+  // Last, so the page view goes first: events that were waiting for this answer or for these tags.
+  useEffect(() => {
+    flushHeldEvents()
+  }, [mode, pathname, consent.at, consent.marketing, consent.analytics])
 
   const askable = consentAskable()
   // The server draws the banner for everyone, so it's there at first paint; a

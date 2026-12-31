@@ -352,31 +352,86 @@ export function noteVisit(type: VisitStep, extra: { name?: string; value?: numbe
   }
 }
 
-/** A funnel event: Pixel, GA4 and the server copy, one event ID. Returns the ID. */
-export function track(name: BrowserEventName, data: EventData = {}): string {
-  const eventId = newEventId()
-  if (typeof window === 'undefined' || isStaffDevice() || isQaVisit() || isPrivatePath(window.location.pathname)) return eventId
-  const step = visitStepFor(name, data)
-  if (step) noteVisit(step.type, { name: step.name, value: step.value, variantId: step.variantId })
+type Copy = 'pixel' | 'ga4' | 'server' | 'visit'
+interface HeldEvent {
+  name: BrowserEventName
+  data: EventData
+  eventId: string
+  path: string
+  at: number
+  /** The copies not sent yet. */
+  left: Set<Copy>
+}
+
+/**
+ * Run 28: events that happened before the cookie answer, or before a tag had
+ * loaded. A visitor from an ad sees the sofa first and answers the cookie card
+ * second, so that first product view used to be lost for good even when they
+ * accepted. It waits here instead: in memory only, for 30 seconds, 20 at most.
+ * Nothing leaves without a yes, and a no empties it.
+ */
+const held: HeldEvent[] = []
+const HOLD_MS = 30_000
+const HOLD_MAX = 20
+
+/** Sends the copies allowed right now, drops the refused ones and leaves the ones still waiting. */
+function sendCopies(e: HeldEvent) {
   const consent = readConsent()
+  if (consent.at === null) return
   const loaded = window.__hwTracking
+  if (!consent.marketing) for (const c of ['pixel', 'server', 'visit'] as const) e.left.delete(c)
+  if (!consent.analytics) e.left.delete('ga4')
   try {
-    if (loaded?.pixel && consent.marketing && window.fbq) window.fbq(META_CUSTOM.has(name) ? 'trackCustom' : 'track', name, pixelParams(data), { eventID: eventId })
-    if (consent.analytics && loaded?.gtag && window.gtag) window.gtag('event', GA4_NAME[name], ga4Params(data))
+    if (e.left.has('pixel') && loaded?.pixel && window.fbq) {
+      e.left.delete('pixel')
+      window.fbq(META_CUSTOM.has(e.name) ? 'trackCustom' : 'track', e.name, pixelParams(e.data), { eventID: e.eventId })
+    }
+    if (e.left.has('ga4') && loaded?.gtag && window.gtag) {
+      e.left.delete('ga4')
+      window.gtag('event', GA4_NAME[e.name], ga4Params(e.data))
+    }
   } catch {
     // A tag failing must never break the page.
   }
-  if (consent.marketing) {
+  if (e.left.delete('visit')) {
+    const step = visitStepFor(e.name, e.data)
+    if (step && e.path === window.location.pathname) noteVisit(step.type, { name: step.name, value: step.value, variantId: step.variantId })
+  }
+  if (e.left.delete('server')) {
     try {
       void fetch('/api/track', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         keepalive: true,
-        body: JSON.stringify({ name, eventId, path: window.location.pathname, visitorId: visitIds()?.visitorId ?? null, data }),
+        body: JSON.stringify({ name: e.name, eventId: e.eventId, path: e.path, visitorId: visitIds()?.visitorId ?? null, data: e.data }),
       }).catch(() => {})
     } catch {
       // Ignore: the browser copy (if any) still counts.
     }
   }
+}
+
+/** Called when the cookie answer changes or a tag has loaded: sends what was waiting for it. */
+export function flushHeldEvents() {
+  const waiting = held.splice(0, held.length)
+  if (isStaffDevice() || isQaVisit()) return
+  for (const e of waiting) {
+    if (Date.now() - e.at > HOLD_MS) continue
+    sendCopies(e)
+    if (e.left.size) held.push(e)
+  }
+}
+
+/** A funnel event: Pixel, GA4 and the server copy, one event ID. Returns the ID. */
+export function track(name: BrowserEventName, data: EventData = {}): string {
+  const eventId = newEventId()
+  if (typeof window === 'undefined') return eventId
+  // The first event on a page can come before Tracking has read ?qa=1.
+  captureQa()
+  if (isStaffDevice() || isQaVisit() || isPrivatePath(window.location.pathname)) return eventId
+  const event: HeldEvent = { name, data, eventId, path: window.location.pathname, at: Date.now(), left: new Set<Copy>(['pixel', 'ga4', 'server', 'visit']) }
+  sendCopies(event)
+  while (held.length && Date.now() - held[0]!.at > HOLD_MS) held.shift()
+  if (event.left.size && held.length < HOLD_MAX) held.push(event)
   return eventId
 }
