@@ -148,7 +148,7 @@ export default async function ExplorerPage({ searchParams }: { searchParams: Pro
               ))}
           </div>
 
-          <Panel title={rows.length > 200 ? 'The latest 200 events' : 'Events, newest first'} flush>
+          <Panel title={rows.length > 50 ? 'The latest 50 events' : 'Events, newest first'} flush>
             <div className="adm-table-wrap">
               <table className="adm-table" data-cards="">
                 <thead>
@@ -162,7 +162,7 @@ export default async function ExplorerPage({ searchParams }: { searchParams: Pro
                   </tr>
                 </thead>
                 <tbody>
-                  {rows.slice(0, 200).map((r, i) => (
+                  {rows.slice(0, 50).map((r, i) => (
                     <tr key={`${r.session_key}-${r.created_at}-${i}`}>
                       <td data-label="When" className="whitespace-nowrap">
                         {dualTime(r.created_at)}

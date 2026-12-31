@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { ArrowLeftIcon, CaretRightIcon, PlusIcon } from '@phosphor-icons/react/ssr'
+import { CaretRightIcon, PlusIcon } from '@phosphor-icons/react/ssr'
 import { loadStructure } from '@/lib/admin/load-catalogue'
 import { MATERIAL_KIND_LABEL, readSpecFields, type MaterialKind } from '@/lib/admin/structure-form'
 import { formatPrice } from '@/lib/format'

@@ -131,7 +131,7 @@ export function SelectField({
 export function Toggle({ label, hint, checked, onChange, disabled }: { label: string; hint?: ReactNode; checked: boolean; onChange: (v: boolean) => void; disabled?: boolean }) {
   const id = useId()
   return (
-    <div className="flex items-start gap-3">
+    <div className="flex min-h-11 items-start gap-3 py-1">
       <input
         id={id}
         type="checkbox"
@@ -142,7 +142,7 @@ export function Toggle({ label, hint, checked, onChange, disabled }: { label: st
         className="mt-0.5 size-5 shrink-0 accent-zinc-900"
       />
       <div className="flex flex-col gap-0.5">
-        <label htmlFor={id} className="text-sm font-semibold text-zinc-800">
+        <label htmlFor={id} className="-my-2 block py-2 text-sm font-semibold text-zinc-800">
           {label}
         </label>
         {hint && (

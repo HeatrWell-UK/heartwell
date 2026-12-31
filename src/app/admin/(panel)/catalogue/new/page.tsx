@@ -1,6 +1,4 @@
 import type { Metadata } from 'next'
-import Link from 'next/link'
-import { ArrowLeftIcon } from '@phosphor-icons/react/ssr'
 import { ProductForm } from '@/components/admin/ProductForm'
 import { loadEditorOptions, loadProduct } from '@/lib/admin/load-catalogue'
 import { copyDraft, draftFromRow, emptyDraft } from '@/lib/admin/catalogue-form'

@@ -19,6 +19,7 @@ import { outboxAction, verifyOrder } from '../../tracking/actions'
 import { OrderSignals } from '@/components/admin/OrderSignals'
 import { deadlineText, SIGNAL_LABEL, signalOf, type ClassifiedRow } from '@/lib/admin/conversions'
 import { purchaseWindow, purchaseWindowText, OUTBOX_NOTE } from '@/lib/tracking/purchase-window'
+import ConfirmSubmit from '@/components/admin/kit/ConfirmSubmit'
 import { formatPrice } from '@/lib/format'
 import { formatDeliveryDate } from '@/lib/delivery/window'
 import { floorName } from '@/lib/delivery/pricing'
@@ -221,9 +222,9 @@ export default async function OrderPage({ params, searchParams }: Props) {
                 <form action={setHold}>
                   <input type="hidden" name="id" value={order.id} />
                   <input type="hidden" name="hold" value="false" />
-                  <button type="submit" className="min-h-11 rounded-lg bg-white px-4 text-sm font-semibold text-sky-900 ring-1 ring-sky-300">
+                  <ConfirmSubmit className="min-h-11 rounded-lg bg-white px-4 text-sm font-semibold text-sky-900 ring-1 ring-sky-300">
                     Release hold
-                  </button>
+                  </ConfirmSubmit>
                 </form>
               </div>
             )}
@@ -231,12 +232,11 @@ export default async function OrderPage({ params, searchParams }: Props) {
               <form action={changeStatus}>
                 <input type="hidden" name="id" value={order.id} />
                 <input type="hidden" name="status" value={next.status} />
-                <button
-                  type="submit"
+                <ConfirmSubmit
                   className={`flex min-h-12 w-full items-center justify-center rounded-lg px-4 font-semibold ${needsVerify ? 'bg-white text-zinc-900 ring-1 ring-zinc-300' : 'bg-zinc-900 text-white'}`}
                 >
                   {next.label} →
-                </button>
+                </ConfirmSubmit>
               </form>
             ) : (
               <p className="rounded-lg bg-zinc-50 px-3 py-2.5 text-center text-sm font-semibold text-zinc-600">{status === 'cancelled' ? 'Cancelled: no next step.' : 'All done.'}</p>
@@ -299,9 +299,9 @@ export default async function OrderPage({ params, searchParams }: Props) {
                     Note
                   </label>
                   <input id="hold-note" name="note" maxLength={200} placeholder="Note (optional): when to try again…" className="min-h-11 rounded-lg border border-zinc-300 px-3 text-[16px]" />
-                  <button type="submit" className="min-h-11 rounded-lg bg-sky-800 px-4 text-sm font-semibold text-white">
+                  <ConfirmSubmit question="Put this order on hold? It stays open and nothing is delivered until it is confirmed again." className="min-h-11 rounded-lg bg-sky-800 px-4 text-sm font-semibold text-white">
                     Put on hold
-                  </button>
+                  </ConfirmSubmit>
                 </form>
               </details>
             )}
@@ -454,9 +454,9 @@ export default async function OrderPage({ params, searchParams }: Props) {
                     placeholder="0"
                     className="min-h-11 w-32 rounded-lg border border-zinc-300 px-3 text-[16px] tabular-nums"
                   />
-                  <button type="submit" className="min-h-11 rounded-lg bg-white px-4 text-sm font-semibold ring-1 ring-zinc-300">
+                  <ConfirmSubmit className="min-h-11 rounded-lg bg-white px-4 text-sm font-semibold ring-1 ring-zinc-300">
                     Save deposit
-                  </button>
+                  </ConfirmSubmit>
                 </div>
                 <p className="text-xs text-zinc-500">The driver, OrderFlow and the customer see what’s left to pay; Meta and Google count the whole sale. Leave the order’s prices as agreed.</p>
               </form>
@@ -503,9 +503,9 @@ export default async function OrderPage({ params, searchParams }: Props) {
                 Add a note
               </label>
               <input id="note" name="note" maxLength={1000} placeholder="Add a note: what was agreed, a delivery slot…" className="min-h-11 flex-1 rounded-lg border border-zinc-300 px-3 text-[16px]" />
-              <button type="submit" className="min-h-11 rounded-lg bg-zinc-900 px-4 text-sm font-semibold text-white">
+              <ConfirmSubmit className="min-h-11 rounded-lg bg-zinc-900 px-4 text-sm font-semibold text-white">
                 Add note
-              </button>
+              </ConfirmSubmit>
             </form>
           </section>
 
@@ -570,9 +570,9 @@ export default async function OrderPage({ params, searchParams }: Props) {
                 Note
               </label>
               <input id="src-note" name="note" maxLength={300} defaultValue={order.manual_acquisition_note ?? ''} placeholder="How you know (optional)" className="min-h-11 flex-1 rounded-lg border border-zinc-300 px-3 text-[16px]" />
-              <button type="submit" className="min-h-11 rounded-lg bg-white px-4 text-sm font-semibold ring-1 ring-zinc-300">
+              <ConfirmSubmit className="min-h-11 rounded-lg bg-white px-4 text-sm font-semibold ring-1 ring-zinc-300">
                 Save source
-              </button>
+              </ConfirmSubmit>
             </form>
           </section>
 
@@ -596,9 +596,9 @@ export default async function OrderPage({ params, searchParams }: Props) {
                     Reason (needed when cancelling; the customer sees it)
                   </label>
                   <input id="reason" name="reason" maxLength={300} className="min-h-11 rounded-lg border border-zinc-300 px-3 text-[16px]" />
-                  <button type="submit" className="min-h-11 rounded-lg bg-zinc-700 px-4 text-sm font-semibold text-white">
-                    Apply
-                  </button>
+                  <ConfirmSubmit question="Change this order to “{choice}”?" className="min-h-11 rounded-lg bg-zinc-700 px-4 text-sm font-semibold text-white">
+                    Change status
+                  </ConfirmSubmit>
                 </form>
               )}
               <form action={setTestFlag} className="flex flex-col gap-2">
@@ -613,9 +613,9 @@ export default async function OrderPage({ params, searchParams }: Props) {
                     <input id="test-reason" name="reason" placeholder="Why (optional)" className="min-h-11 rounded-lg border border-zinc-300 px-3 text-[16px]" />
                   </>
                 )}
-                <button type="submit" className="min-h-11 rounded-lg bg-white px-4 text-sm font-semibold ring-1 ring-zinc-300">
+                <ConfirmSubmit question={order.is_test ? undefined : 'Mark this as a test order? It stops counting in reports and tracking.'} className="min-h-11 rounded-lg bg-white px-4 text-sm font-semibold ring-1 ring-zinc-300">
                   {order.is_test ? 'Not a test order' : 'Mark as a test order'}
-                </button>
+                </ConfirmSubmit>
               </form>
               {order.is_test && (
                 <form action={deleteTestOrder} className="flex flex-col gap-2 rounded-lg bg-red-50 p-3 ring-1 ring-red-200">
@@ -624,9 +624,9 @@ export default async function OrderPage({ params, searchParams }: Props) {
                     Delete this test order for good. Type DELETE to confirm.
                   </label>
                   <input id="confirm-delete" name="confirm" autoComplete="off" autoCapitalize="characters" className="min-h-11 rounded-lg border border-red-300 bg-white px-3 text-[16px]" />
-                  <button type="submit" className="min-h-11 rounded-lg bg-red-700 px-4 text-sm font-semibold text-white">
+                  <ConfirmSubmit className="min-h-11 rounded-lg bg-red-700 px-4 text-sm font-semibold text-white">
                     Delete test order
-                  </button>
+                  </ConfirmSubmit>
                 </form>
               )}
             </div>

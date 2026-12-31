@@ -7,7 +7,7 @@ import Link from 'next/link'
 import { cn } from '@/lib/cn'
 import { DEVICES, PERIODS, SOURCES, pct, periodHref, type Period } from '@/lib/admin/period'
 
-const chip = 'flex min-h-9 items-center rounded-full px-3 text-sm font-semibold ring-1'
+const chip = 'flex min-h-11 lg:min-h-9 items-center rounded-full px-3 text-sm font-semibold ring-1'
 const on = 'bg-zinc-900 text-white ring-zinc-900'
 const off = 'bg-white text-zinc-700 ring-zinc-200 hover:ring-zinc-300'
 
@@ -27,11 +27,11 @@ export function PeriodChips({ base, period, filters = true }: { base: string; pe
           <label className="sr-only" htmlFor={`${base}-from`}>
             From
           </label>
-          <input id={`${base}-from`} name="from" type="date" className="min-h-9 rounded-lg px-2 text-sm ring-1 ring-zinc-200" />
+          <input id={`${base}-from`} name="from" type="date" className="min-h-11 lg:min-h-9 rounded-lg px-2 text-sm ring-1 ring-zinc-200" />
           <label className="sr-only" htmlFor={`${base}-to`}>
             To
           </label>
-          <input id={`${base}-to`} name="to" type="date" className="min-h-9 rounded-lg px-2 text-sm ring-1 ring-zinc-200" />
+          <input id={`${base}-to`} name="to" type="date" className="min-h-11 lg:min-h-9 rounded-lg px-2 text-sm ring-1 ring-zinc-200" />
           <button type="submit" className={cn(chip, period.key === 'custom' ? on : off)}>
             Custom
           </button>
@@ -42,7 +42,7 @@ export function PeriodChips({ base, period, filters = true }: { base: string; pe
           <nav aria-label="Device" className="flex flex-wrap items-center gap-1.5">
             <span className="text-xs font-semibold uppercase tracking-wide text-zinc-500">Device</span>
             {[null, ...DEVICES].map((d) => (
-              <Link key={d ?? 'all'} href={periodHref(base, period, { device: d })} className={cn(chip, 'min-h-8 px-2.5 text-xs', period.device === d ? on : off)}>
+              <Link key={d ?? 'all'} href={periodHref(base, period, { device: d })} className={cn(chip, 'min-h-11 lg:min-h-8 px-2.5 text-xs', period.device === d ? on : off)}>
                 {d ?? 'All'}
               </Link>
             ))}
@@ -50,7 +50,7 @@ export function PeriodChips({ base, period, filters = true }: { base: string; pe
           <nav aria-label="Source" className="flex flex-wrap items-center gap-1.5">
             <span className="text-xs font-semibold uppercase tracking-wide text-zinc-500">Source</span>
             {[null, ...SOURCES].map((s) => (
-              <Link key={s ?? 'all'} href={periodHref(base, period, { source: s })} className={cn(chip, 'min-h-8 px-2.5 text-xs', period.source === s ? on : off)}>
+              <Link key={s ?? 'all'} href={periodHref(base, period, { source: s })} className={cn(chip, 'min-h-11 lg:min-h-8 px-2.5 text-xs', period.source === s ? on : off)}>
                 {s ?? 'All'}
               </Link>
             ))}

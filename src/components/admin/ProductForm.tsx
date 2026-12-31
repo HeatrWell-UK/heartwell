@@ -379,7 +379,7 @@ export function ProductForm({
                       <ImageIcon aria-hidden="true" size={18} /> {v.imageUrl ? 'Change' : 'Choose'}
                     </button>
                     {v.imageUrl && (
-                      <button type="button" onClick={() => setVariant(v.key, { imageUrl: '' })} className="text-sm font-semibold text-zinc-600 underline underline-offset-2">
+                      <button type="button" onClick={() => setVariant(v.key, { imageUrl: '' })} className="min-h-10 self-start px-1 text-sm font-semibold text-zinc-600 underline underline-offset-2">
                         Remove
                       </button>
                     )}

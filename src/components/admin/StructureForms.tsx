@@ -305,7 +305,7 @@ export function CategoryForm({
               <ImageIcon aria-hidden="true" size={18} /> {d.imageUrl ? 'Change' : 'Choose'}
             </button>
             {d.imageUrl && (
-              <button type="button" onClick={() => set({ imageUrl: '' })} className="text-sm font-semibold text-zinc-600 underline underline-offset-2">
+              <button type="button" onClick={() => set({ imageUrl: '' })} className="min-h-10 self-start px-1 text-sm font-semibold text-zinc-600 underline underline-offset-2">
                 Remove
               </button>
             )}
@@ -457,7 +457,7 @@ export function CollectionForm({ initial, library, savedNote }: { initial: Colle
                 <ImageIcon aria-hidden="true" size={18} /> {m.imageUrl ? 'Change swatch photo' : 'Add swatch photo'}
               </button>
               {m.imageUrl && (
-                <button type="button" onClick={() => setMaterial(m.rowKey, { imageUrl: '' })} className="text-sm font-semibold text-zinc-600 underline underline-offset-2">
+                <button type="button" onClick={() => setMaterial(m.rowKey, { imageUrl: '' })} className="min-h-10 self-start px-1 text-sm font-semibold text-zinc-600 underline underline-offset-2">
                   Remove
                 </button>
               )}
