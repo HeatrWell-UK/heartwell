@@ -12,7 +12,7 @@ import { categoryGuides, categoryQuestions, pricedPieces } from '@/content/categ
 import { getDeliveryInfo } from '@/lib/product/load'
 import { SUPABASE_CONFIGURED } from '@/lib/supabase/config'
 import { categoryHref, resolveCategory, subtreeIds, trail } from '@/lib/catalogue/tree'
-import { breadcrumbJsonLd, jsonLdString } from '@/lib/product/seo'
+import { breadcrumbJsonLd, fittingTitle, itemListJsonLd, jsonLdString } from '@/lib/product/seo'
 import { SITE_URL } from '@/config/site'
 import { WhatsAppTopic } from '@/components/whatsapp/WhatsAppTopic'
 
@@ -32,7 +32,7 @@ export async function categoryMetadata({ params }: CategoryRouteProps): Promise<
   const node = resolveCategory(tree, department, category)
   if (!node) return {}
   return {
-    title: node.seoTitle ?? node.name,
+    title: fittingTitle(node.seoTitle ?? node.name),
     description: node.seoDescription ?? paragraphs(node.description)[0] ?? undefined,
     alternates: { canonical: categoryHref(tree, node) },
   }
@@ -97,6 +97,12 @@ export async function CategoryPage({ params }: CategoryRouteProps) {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: jsonLdString(breadcrumbJsonLd([...crumbs.map((c) => ({ name: c.name, path: c.href })), { name: title, path }], SITE_URL)) }}
       />
+      {products.length > 0 && (
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: jsonLdString(itemListJsonLd(products.map((p) => ({ name: p.title, path: `/products/${p.slug}` })), SITE_URL)) }}
+        />
+      )}
       <WhatsAppTopic message={`Hi Heartwell, I'm looking at your ${titleInSentence} and have a question: ${SITE_URL}${path}`} context="sticky-category" />
       <VelvetHeader
         crumbs={crumbs}

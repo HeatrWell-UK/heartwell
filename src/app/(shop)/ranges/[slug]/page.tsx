@@ -16,7 +16,7 @@ import { formatPrice } from '@/lib/format'
 import { getFabricLibrary, getListing, rangesFrom, type RangeSummary } from '@/lib/catalogue/listing'
 import { planFrame, planSummary, rangeSizes, sizePhotos, type RangeSize } from '@/lib/catalogue/range-sizes'
 import { homeRanges } from '@/lib/home/picks'
-import { breadcrumbJsonLd, jsonLdString } from '@/lib/product/seo'
+import { breadcrumbJsonLd, fittingTitle, jsonLdString } from '@/lib/product/seo'
 import { SITE_URL } from '@/config/site'
 import { QuestionList } from '@/components/content/QuestionList'
 import { rangeQuestions } from '@/lib/seo/answers'
@@ -44,8 +44,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   // Written for "<range> sofa", "<range> corner sofa" and "<range> dimensions" (docs/KEYWORDS.md).
   const noun = /recliner/i.test(range.name) ? '' : ' sofas'
   return {
-    title: `${range.name}${noun}: sizes, dimensions and prices`,
-    description: `The ${range.name} range at Heartwell: ${sizes} ${sizes === 1 ? 'size' : 'sizes'} from ${formatPrice(range.price)}${range.madeToOrder ? ', made to order in your choice of fabric' : ''}, each drawn to scale. Free delivery to most areas, pay on delivery.`,
+    title: fittingTitle(`${range.name}${noun}: sizes, dimensions and prices`),
+    description: `The ${range.name} range at Heartwell: ${sizes} ${sizes === 1 ? 'size' : 'sizes'} from ${formatPrice(range.price)}${range.madeToOrder ? ', made to order in your fabric' : ''}, each drawn to scale. Free delivery to most areas, pay on delivery.`,
     alternates: { canonical: `/ranges/${range.slug}` },
   }
 }

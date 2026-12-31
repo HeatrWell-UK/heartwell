@@ -1,6 +1,6 @@
 'use client'
 
-import { journey } from '@/lib/journey/browser'
+import { journey, toCode } from '@/lib/journey/browser'
 import Link from 'next/link'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Price } from '@/components/ui/Price'
@@ -326,6 +326,7 @@ export function ProductPurchase({
                       <Link
                         href={s.href}
                         aria-current={s.current ? 'page' : undefined}
+                        onClick={s.current ? undefined : () => journey('option_select', { step: 'size', optionCode: toCode(s.label), variantId: variant?.id })}
                         className={cn(
                           'flex h-full min-h-[64px] items-center gap-3 rounded-2xl px-3 py-2 text-ink no-underline',
                           s.current ? 'border-2 border-velvet bg-gold-tint' : 'border border-line bg-white hover:border-velvet',
@@ -388,6 +389,7 @@ export function ProductPurchase({
                       checked={!fabric && v.id === variant?.id}
                       onChange={() => {
                         chosen.current = true
+                        journey('option_select', { step: 'colour', optionCode: toCode(v.colourName ?? 'as_shown'), variantId: v.id })
                         setVariantId(v.id)
                         setFabric(null)
                         setFabricPicked(false)
@@ -412,6 +414,7 @@ export function ProductPurchase({
                   )}
                   <button
                     type="button"
+                    data-journey-cta="fabric-list"
                     onClick={() => setFabricsOpen(true)}
                     className="flex min-h-12 items-center gap-3 self-start rounded-full border border-line bg-white py-1.5 pl-2 pr-4 text-[15px] font-semibold text-velvet"
                   >
@@ -437,6 +440,7 @@ export function ProductPurchase({
                     <Link
                       href={b.href}
                       aria-current={b.current ? 'page' : undefined}
+                      onClick={b.current ? undefined : () => journey('option_select', { step: 'back_style', optionCode: toCode(b.label), variantId: variant?.id })}
                       className={cn(
                         'flex min-h-11 items-center justify-center rounded-full px-3 text-center text-[15px] font-semibold no-underline',
                         b.current ? 'bg-velvet text-white hover:text-white' : 'text-velvet',
@@ -489,6 +493,8 @@ export function ProductPurchase({
 
           {/* Run 6 (Loaf): paying, delivery and Christmas details after the choices and the buttons, all still here. */}
           <div className="flex flex-col gap-3 pt-6">
+            {/* Run 28: "when would it come?" is the next question after the price, so it's answered straight under the buttons. */}
+            {variant && <PostcodeCheck delivery={delivery} itemPrice={price - offerOff} />}
             {/*
               How it's paid: the full price, to the driver, in one payment. (A "To pay today £0" row stood above this until
               15 November 2026; the owner found customers read it as the first step of a payment plan.)
@@ -505,7 +511,6 @@ export function ProductPurchase({
                 </dd>
               </div>
             </dl>
-            {variant && <PostcodeCheck delivery={delivery} itemPrice={price - offerOff} />}
             {variant && (
               <ChristmasDeliveryNote state={event} facts={offers.christmas} madeToOrder={p.madeToOrder}>
                 <WhatsAppButton
@@ -556,6 +561,7 @@ export function ProductPurchase({
           chosen={fabric}
           onChoose={(choice) => {
             chosen.current = true
+            if (choice) journey('option_select', { step: 'fabric', optionCode: toCode(choice.fabric.code), variantId: variant?.id })
             setFabric(choice)
             setFabricPicked(true)
             setFabricsOpen(false)

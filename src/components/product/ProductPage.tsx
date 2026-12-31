@@ -30,7 +30,7 @@ import { getCategories, getFabricLibrary, getListing, sentenceCase } from '@/lib
 import { categoryHref, trail } from '@/lib/catalogue/tree'
 import { pickFabric, pickVariant } from '@/lib/product/helpers'
 import { measurementLayout } from '@/lib/product/measurements'
-import { breadcrumbJsonLd, jsonLdString, productDescription, productJsonLd, productSearchName, productSearchTitle, shareImageUrl } from '@/lib/product/seo'
+import { breadcrumbJsonLd, fittingTitle, jsonLdString, productDescription, productJsonLd, productSearchName, productSearchTitle, shareImageUrl } from '@/lib/product/seo'
 import { unitPrice } from '@/lib/catalogue/pricing'
 import type { ProductPageData } from '@/lib/product/types'
 import { tierAmount } from '@/lib/offers/paid'
@@ -62,7 +62,7 @@ export async function productMetadata({ slug, variant: sku }: ProductChoice): Pr
   // Shared as a product with its price (the page adds og:type, which Next's metadata can't say).
   const share = { locale: OPEN_GRAPH_BASE.locale, siteName: OPEN_GRAPH_BASE.siteName }
   return {
-    title,
+    title: fittingTitle(title),
     description,
     alternates: { canonical: `/products/${product.slug}` },
     openGraph: {

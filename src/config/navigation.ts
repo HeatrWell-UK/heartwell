@@ -32,8 +32,8 @@ export const HELP_LINKS: NavLink[] = [
 
 /** Browse links shown under the shop links. */
 export const BROWSE_LINKS: NavLink[] = [
-  // Run 3: the Christmas and New Year sofa event (until 31 Jan 2027). Remove after February.
-  { label: 'Christmas sofa event', href: '/christmas' },
+  // Run 3: the New Year sofa event (until 31 Jan 2027). Remove after February. The Christmas page stays
+  // for anyone who finds it; Run 28 took it out of the menus once Christmas had passed.
   { label: 'New Year sofa event', href: '/new-year' },
   { label: 'Everything in the sofa event', href: '/sale' },
   { label: 'Shop by range', href: '/ranges' },

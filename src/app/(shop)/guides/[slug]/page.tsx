@@ -5,7 +5,7 @@ import { ContentPage, Note } from '@/components/content/ContentPage'
 import { BRAND, OPEN_GRAPH_BASE } from '@/config/brand'
 import { SITE_URL } from '@/config/site'
 import { GUIDES, guideBySlug, type GuideBlock } from '@/content/guides'
-import { breadcrumbJsonLd, jsonLdString } from '@/lib/product/seo'
+import { breadcrumbJsonLd, fittingTitle, jsonLdString } from '@/lib/product/seo'
 
 type Props = { params: Promise<{ slug: string }> }
 
@@ -19,7 +19,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const guide = guideBySlug((await params).slug)
   if (!guide) return {}
   return {
-    title: guide.title,
+    title: fittingTitle(guide.title),
     description: guide.summary,
     alternates: { canonical: `/guides/${guide.slug}` },
     // Its own openGraph replaces the layout's, share picture included, so both come back in here.

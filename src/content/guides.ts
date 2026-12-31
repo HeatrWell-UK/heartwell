@@ -428,7 +428,7 @@ export const GUIDES: Guide[] = [
     // Search Console, 27 and 31 October 2026: shown most for "scatter back sofa vs standard back" (position 9.3), then
     // "what is a scatter back sofa", "scatter back vs fullback sofa".
     title: 'Scatter back vs standard back sofa (high or full back)',
-    summary: 'What is a scatter back sofa? Loose back cushions for a softer, relaxed look. A standard back (high or full back) has fixed cushions and a tailored shape. Which suits you.',
+    summary: 'What is a scatter back sofa? Loose back cushions for a softer look. A standard back (high or full) has fixed cushions and a tailored shape. Which one suits you.',
     updated: '2026-10-31',
     sections: [
       {
@@ -606,7 +606,7 @@ export const GUIDES: Guide[] = [
     // Search Console, 27 and 31 October 2026: Leather Aire searches lead ("what is leather aire", "leather aire material",
     // "air leather", "what is aire leather"), then "what is tech leather" (position 6.3).
     title: 'What is Leather Aire (air leather)? Tech leather explained',
-    summary: 'Leather Aire (air leather) and tech leather are leather-look fabrics, not real leather. What each one is made of, how it feels, wears and cleans, so you know what you’re buying.',
+    summary: 'Leather Aire (air leather) and tech leather are leather-look fabrics, not real leather: what each is made of, and how it feels, wears and cleans.',
     updated: '2026-10-31',
     published: '2026-10-18',
     sections: [

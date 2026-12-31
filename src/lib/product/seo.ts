@@ -82,6 +82,18 @@ export function productDescription(p: ProductPageData): string {
 /** About what Google shows of a meta description. */
 export const DESCRIPTION_MAX = 160
 
+/** About what Google shows of a title. */
+export const TITLE_MAX = 60
+
+/**
+ * A page's <title>. The layout adds " | Heartwell"; where that would push the
+ * piece's own words past what Google shows, the shop's name gives way (Google
+ * prints the site's name above every result anyway).
+ */
+export function fittingTitle(title: string): string | { absolute: string } {
+  return `${title} | ${BRAND.name}`.length > TITLE_MAX ? { absolute: title } : title
+}
+
 /** JSON for a <script type="application/ld+json">, safe to inline. */
 export function jsonLdString(data: unknown): string {
   return JSON.stringify(data).replace(/</g, '\\u003c')
@@ -153,6 +165,16 @@ export function breadcrumbJsonLd(items: { name: string; path: string }[], siteUr
     '@context': 'https://schema.org',
     '@type': 'BreadcrumbList',
     itemListElement: items.map((item, i) => ({ '@type': 'ListItem', position: i + 1, name: item.name, item: `${siteUrl}${item.path}` })),
+  }
+}
+
+/** The pieces on a category page, in the order shown; each address carries its own product data. */
+export function itemListJsonLd(items: { name: string; path: string }[], siteUrl: string) {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'ItemList',
+    numberOfItems: items.length,
+    itemListElement: items.map((item, i) => ({ '@type': 'ListItem', position: i + 1, name: item.name, url: `${siteUrl}${item.path}` })),
   }
 }
 
