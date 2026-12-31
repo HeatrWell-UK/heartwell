@@ -8,6 +8,7 @@ import { PlusIcon } from '@phosphor-icons/react'
 import { checkSettings, SETTING_GROUPS, type SettingsDraft } from '@/lib/admin/settings-form'
 import { addOfferCode, deleteOfferCode, saveSettings, setAdOffer, setOfferCodeActive, setWelcomeOffer, type SettingsResult } from '@/app/admin/(panel)/settings/actions'
 import { Card, OutcomeNote, primaryButton, SaveBar, secondaryButton, TextField, type Outcome } from './Fields'
+import { askFirst } from '@/components/admin/kit/confirm'
 
 const UNREACHABLE: SettingsResult = { ok: false, message: 'Couldn’t reach the server. Try again.' }
 
@@ -98,7 +99,7 @@ export function OfferCodes({ codes }: { codes: { code: string; label: string | n
                 <button
                   type="button"
                   disabled={busy}
-                  onClick={() => window.confirm(`Delete ${c.code}? Orders that used it keep it.`) && act(() => deleteOfferCode(c.code))}
+                  onClick={async () => { if (await askFirst(`Delete ${c.code}? Orders that used it keep it.`)) act(() => deleteOfferCode(c.code)) }}
                   className="flex min-h-11 items-center px-3 text-sm font-semibold text-red-700"
                 >
                   Delete

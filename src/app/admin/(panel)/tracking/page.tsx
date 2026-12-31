@@ -15,6 +15,7 @@ import { GA4_SETUP, META_SETUP, TRACKING_SETUP } from '@/lib/tracking/server'
 import { formatPrice } from '@/lib/format'
 import { cn } from '@/lib/cn'
 import { outboxAction } from './actions'
+import { PageHeader } from '@/components/admin/kit/ui'
 
 export const metadata: Metadata = { title: 'Tracking' }
 export const dynamic = 'force-dynamic'
@@ -53,13 +54,8 @@ export default async function TrackingPage() {
   const ga4Now = effectiveMode(mode, GA4_SETUP, { liveAllowed: siteIsLive, isTest: false })
 
   return (
-    <div className="flex flex-col gap-6">
-      <header className="flex flex-col gap-2">
-        <h1 className="text-2xl font-bold tracking-tight text-zinc-950 lg:text-3xl">Tracking</h1>
-        <p className="text-[15px] text-zinc-600">
-          Meta (Pixel and Conversions API) and Google Analytics 4. Purchases go from the server only after staff verify the order (a customer’s own Confirm isn’t enough), with consent, within Meta’s 7 days, exactly once. The full ledger is on Meta signals. Personal details are only ever sent hashed, and never order numbers or private links.
-        </p>
-      </header>
+    <div className="adm-stack">
+      <PageHeader title="Tracking" intro={<>Meta (Pixel and Conversions API) and Google Analytics 4. Purchases go from the server only after staff verify the order (a customer’s own Confirm isn’t enough), with consent, within Meta’s 7 days, exactly once. The full ledger is on Meta signals. Personal details are only ever sent hashed, and never order numbers or private links.</>} />
 
       {!siteIsLive && (
         <p className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950">

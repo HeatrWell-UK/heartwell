@@ -21,6 +21,7 @@ export type WorkKind =
   | 'source_review'
   | 'stale_hold'
   | 'deliver_soon'
+  | 'overdue_delivery'
   | 'contact_message'
   | 'sample_request'
   | 'basket_reminder'
@@ -46,6 +47,7 @@ export const KIND_LABEL: Record<WorkKind, string> = {
   source_review: 'Source review',
   stale_hold: 'Long hold',
   deliver_soon: 'Delivery soon',
+  overdue_delivery: 'Past the asked-for day',
   contact_message: 'Contact message',
   sample_request: 'Sample request',
   basket_reminder: 'Basket reminder',
@@ -159,6 +161,8 @@ export function workstationItems(input: { orders: WsOrder[]; signals: WsSignal[]
     if (o.status === 'confirmed' && !o.held_at && o.preferred_delivery_date) {
       const day = Date.parse(`${o.preferred_delivery_date}T12:00:00Z`)
       if (day >= t - DAY && day <= t + 7 * DAY) items.push({ ...base, key: `deliver-${o.id}`, group: 'action', kind: 'deliver_soon', at: o.created_at, rank: day, why: `Preferred delivery ${o.preferred_delivery_date}. Book the van and ring the day before.` })
+      // Only the customer's own date counts, and it may have been re-agreed by phone: the line asks, it doesn't accuse.
+      else if (day < t - DAY) items.push({ ...base, key: `late-${o.id}`, group: 'action', kind: 'overdue_delivery', at: o.created_at, rank: day - 365 * DAY, why: `They asked for ${o.preferred_delivery_date}. If it went, mark it delivered; if not, agree a new day and put it on the order.` })
     }
 
     if (o.staff_verified_at && t - Date.parse(o.staff_verified_at) <= 14 * DAY) {
@@ -179,7 +183,7 @@ export function workstationItems(input: { orders: WsOrder[]; signals: WsSignal[]
       kind: l.kind,
       ref: l.kind === 'contact_message' ? 'Message' : l.kind === 'sample_request' ? 'Samples' : 'Basket',
       title: l.label,
-      href: '/admin/leads',
+      href: `/admin/leads?tab=${l.kind === 'contact_message' ? 'messages' : l.kind === 'sample_request' ? 'samples' : 'baskets'}`,
       at: l.created_at,
       rank: -age,
       why: l.kind === 'contact_message' ? 'New contact message: reply.' : l.kind === 'sample_request' ? 'Samples to post.' : 'Asked for a basket reminder.',

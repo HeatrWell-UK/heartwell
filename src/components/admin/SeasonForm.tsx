@@ -10,6 +10,7 @@ import { useRouter } from 'next/navigation'
 import { saveSeason } from '@/app/admin/(panel)/settings/season-actions'
 import { checkSeason, seasonDraft, type SeasonStatus } from '@/lib/admin/season-form'
 import { Card, OutcomeNote, primaryButton, TextField, Toggle, type Outcome } from './Fields'
+import { askFirst } from '@/components/admin/kit/confirm'
 
 const when = (iso: string) => new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/London', dateStyle: 'medium', timeStyle: 'short' }).format(new Date(iso))
 
@@ -60,7 +61,7 @@ export function SeasonForm({ status }: { status: SeasonStatus }) {
           e.preventDefault()
           const { problems } = checkSeason(d)
           if (problems.length) return setOutcome({ ok: false, message: problems[0]!, problems })
-          if (d.newGeneration && !window.confirm('Give every visitor one fresh window? Windows that have ended will start again on their next visit.')) return
+          if (d.newGeneration && !(await askFirst('Give every visitor one fresh window? Windows that have ended will start again on their next visit.'))) return
           setSaving(true)
           setOutcome(null)
           const r = await saveSeason(d).catch(() => ({ ok: false, message: 'Couldn’t reach the server. Try again.' }))

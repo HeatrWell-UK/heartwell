@@ -3,6 +3,7 @@ import { DailyBars, KeyTable, PeriodChips, Section, Stat } from '@/components/ad
 import { periodFrom, pct } from '@/lib/admin/period'
 import { formatPrice } from '@/lib/format'
 import { createClient } from '@/lib/supabase/server'
+import { PageHeader } from '@/components/admin/kit/ui'
 
 export const metadata: Metadata = { title: 'Website' }
 export const dynamic = 'force-dynamic'
@@ -38,15 +39,9 @@ export default async function WebsitePage({ searchParams }: { searchParams: Prom
   const entries = (r: Record<string, number>) => Object.entries(r).sort((a, b) => b[1] - a[1])
 
   return (
-    <div className="flex flex-col gap-6">
-      <header className="flex flex-col gap-3">
-        <h1 className="text-2xl font-bold tracking-tight text-zinc-950 lg:text-3xl">Website</h1>
-        <p className="text-[15px] text-zinc-600">
-          Visits are counted only for visitors who allowed advertising measurement, so they undercount real traffic. Orders are every real order. A visit is a
-          session, not a person.
-        </p>
-        <PeriodChips base="/admin/website" period={period} />
-      </header>
+    <div className="adm-stack">
+      <PageHeader title="Website" intro={<>Visits are counted only for visitors who allowed advertising measurement, so they undercount real traffic. Orders are every real order. A visit is a session, not a person.</>} />
+      <PeriodChips base="/admin/website" period={period} />
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat label="Visits" value={s.sessions} note={`${s.visitors} browsers`} />

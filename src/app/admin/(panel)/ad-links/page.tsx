@@ -8,6 +8,7 @@ import { loadAdLinks, type FeedFetch } from '@/lib/admin/load-ad-links'
 import { dualTime } from '@/lib/admin/orders'
 import { LEFT_OUT_LABEL } from '@/lib/catalogue/feed'
 import { productHref } from '@/lib/product/helpers'
+import { PageHeader } from '@/components/admin/kit/ui'
 
 export const metadata: Metadata = { title: 'Ad links' }
 export const dynamic = 'force-dynamic'
@@ -41,13 +42,8 @@ export default async function AdLinksPage() {
   const leftOutCount = feed.leftOut.reduce((n, g) => n + g.colours.length, 0)
 
   return (
-    <div className="flex flex-col gap-6">
-      <header className="flex flex-col gap-2">
-        <h1 className="text-2xl font-bold tracking-tight text-zinc-950 lg:text-3xl">Ad links</h1>
-        <p className="text-[15px] text-zinc-600">
-          The catalogue feeds for Meta and Google, and ready-made links for your ads and profiles. Ad links mark the visit as coming from an ad, so the visitor gets the ad offer and every sale shows its campaign and ad in the admin.
-        </p>
-      </header>
+    <div className="adm-stack">
+      <PageHeader title="Advertising links" intro={<>The catalogue feeds for Meta and Google, and ready-made links for your ads and profiles. Ad links mark the visit as coming from an ad, so the visitor gets the ad offer and every sale shows its campaign and ad in the admin.</>} />
 
       <Card
         title="Catalogue feed for Meta"

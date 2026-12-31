@@ -41,6 +41,7 @@ import {
 import { cn } from '@/lib/cn'
 import { Card, dangerButton, inputClass, labelClass, SaveBar, secondaryButton, SelectField, TextArea, TextField, Toggle, type Outcome } from './Fields'
 import { ImagePicker, Thumb } from './ImagePicker'
+import { askFirst } from '@/components/admin/kit/confirm'
 
 export type StructureKind = 'types' | 'categories' | 'ranges' | 'fabrics'
 
@@ -109,7 +110,7 @@ export function DeleteBlock({ id, kind, name, blockedBy }: { id: string; kind: S
           disabled={busy}
           className={cn(dangerButton, 'self-start')}
           onClick={async () => {
-            if (!window.confirm(`Delete ${name}? This can’t be undone.`)) return
+            if (!(await askFirst(`Delete ${name}? This can’t be undone.`))) return
             setBusy(true)
             const r = await action(id).catch(() => UNREACHABLE)
             setBusy(false)

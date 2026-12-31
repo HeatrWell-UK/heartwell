@@ -9,7 +9,7 @@ import { UPLOADS_CONFIGURED } from './cloudinary'
 // session (row level security shows admins hidden rows too).
 
 const PRODUCT_FIELDS = `
-  id, slug, title, base_price, axis1_value, axis2_value, made_to_order, origin, is_active, is_featured, sort,
+  id, slug, title, base_price, was_price, created_at, axis1_value, axis2_value, made_to_order, origin, is_active, is_featured, sort,
   width_cm, depth_cm, height_cm, side_a_cm, side_b_cm, gallery_images,
   range:ranges(slug, name, sort),
   type:product_types(slug, name),

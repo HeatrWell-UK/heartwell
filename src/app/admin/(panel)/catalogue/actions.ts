@@ -56,8 +56,10 @@ export async function setProductShown(id: string, shown: boolean): Promise<Simpl
   if (await adminGuard()) return { ok: false, message: SIGN_IN }
   const { data, error } = await (await createClient()).from('products').update({ is_active: shown }).eq('id', id).select('slug').maybeSingle()
   if (error) return { ok: false, message: explainCatalogueError(error.message) }
+  // No row came back, so nothing changed: say so rather than report a save.
+  if (!data) return { ok: false, message: explainCatalogueError('NOT_FOUND') }
   updateTag(CATALOGUE_TAG)
-  if (data?.slug) after(() => submitToIndexNow([`/products/${data.slug}`]))
+  if (data.slug) after(() => submitToIndexNow([`/products/${data.slug}`]))
   return { ok: true, message: shown ? 'Shown in the shop again.' : 'Hidden from the shop. Orders and history are kept.' }
 }
 

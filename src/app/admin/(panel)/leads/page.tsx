@@ -12,6 +12,7 @@ import { SAMPLES } from '@/config/samples'
 import { SITE_URL } from '@/config/site'
 import { cn } from '@/lib/cn'
 import { emailBasketReminder, markBasketDone, setMessageStatus, setSampleStatus } from './actions'
+import { PageHeader } from '@/components/admin/kit/ui'
 
 export const metadata: Metadata = { title: 'Leads' }
 export const dynamic = 'force-dynamic'
@@ -335,14 +336,8 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
   const counts = await leadCounts()
 
   return (
-    <div className="flex flex-col gap-6">
-      <header className="flex flex-col gap-2">
-        <h1 className="text-2xl font-bold tracking-tight text-zinc-950 lg:text-3xl">Leads</h1>
-        <p className="flex items-start gap-2 text-[15px] text-zinc-600">
-          <ChatCircleTextIcon aria-hidden="true" size={20} className="mt-0.5 shrink-0" />
-          {INTRO[tab]}
-        </p>
-      </header>
+    <div className="adm-stack">
+      <PageHeader title="Leads" intro={<><ChatCircleTextIcon aria-hidden="true" size={20} className="mt-0.5 shrink-0" /> {INTRO[tab]}</>} />
       <nav aria-label="Lead types" className="-mx-4 overflow-x-auto px-4">
         <ul className="flex gap-2">
           {LEAD_TABS.map((t) => (

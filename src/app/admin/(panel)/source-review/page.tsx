@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { OrderStatusBadge, Tag } from '@/components/admin/OrderBits'
 import { createClient } from '@/lib/supabase/server'
 import { dualTime } from '@/lib/admin/workstation'
+import { PageHeader } from '@/components/admin/kit/ui'
 
 export const metadata: Metadata = { title: 'Source review' }
 export const dynamic = 'force-dynamic'
@@ -91,27 +92,21 @@ export default async function SourceReviewPage({ searchParams }: { searchParams:
   const label: Record<string, string> = { unknown: 'Unknown', staff: 'Staff answer', evidence: 'Evidence', all: 'All' }
 
   return (
-    <div className="flex flex-col gap-6">
-      <header className="flex flex-col gap-3">
-        <h1 className="text-2xl font-bold tracking-tight text-zinc-950 lg:text-3xl">Source review</h1>
-        <p className="text-[15px] text-zinc-600">
-          Where each order came from, on the evidence. If you know how a customer found us, add it on the order (Source, with a note). If you don’t, leave it: unknown stays unknown.
-          A WhatsApp reference is a candidate only; a visit close in time is never proof. Test orders are left out.
-        </p>
-        <nav aria-label="Show" className="flex flex-wrap gap-1.5">
-          {FILTERS.map((f) => (
-            <Link key={f} href={`/admin/source-review?show=${f}&days=${days}`} className={chip(filter === f)}>
-              {label[f]} {f !== 'all' && <span className="tabular-nums">{n(f)}</span>}
-            </Link>
-          ))}
-          <span className="mx-1 w-px bg-zinc-200" aria-hidden="true" />
-          {Object.keys(PERIODS).map((d) => (
-            <Link key={d} href={`/admin/source-review?show=${filter}&days=${d}`} className={chip(String(days) === d)}>
-              {d} days
-            </Link>
-          ))}
-        </nav>
-      </header>
+    <div className="adm-stack">
+      <PageHeader title="Source review" intro={<>Where each order came from, on the evidence. If you know how a customer found us, add it on the order (Source, with a note). If you don’t, leave it: unknown stays unknown. A WhatsApp reference is a candidate only; a visit close in time is never proof. Test orders are left out.</>} />
+      <nav aria-label="Show" className="flex flex-wrap gap-1.5">
+        {FILTERS.map((f) => (
+          <Link key={f} href={`/admin/source-review?show=${f}&days=${days}`} className={chip(filter === f)}>
+            {label[f]} {f !== 'all' && <span className="tabular-nums">{n(f)}</span>}
+          </Link>
+        ))}
+        <span className="mx-1 w-px bg-zinc-200" aria-hidden="true" />
+        {Object.keys(PERIODS).map((d) => (
+          <Link key={d} href={`/admin/source-review?show=${filter}&days=${d}`} className={chip(String(days) === d)}>
+            {d} days
+          </Link>
+        ))}
+      </nav>
       <ul className="divide-y divide-zinc-100 overflow-hidden rounded-xl bg-white ring-1 ring-zinc-200">
         {rows.map((o) => {
           const ev = evidence(o)

@@ -7,7 +7,10 @@ describe('admin navigation (one source of truth)', () => {
     const hrefs = ALL_NAV_ITEMS.map((i) => i.href)
     expect(new Set(hrefs).size).toBe(hrefs.length)
     expect(ADMIN_GROUPS.map((g) => g.label)).toEqual(['Daily work', 'Website & business', 'Marketing', 'Shop', 'System'])
-    for (const h of ['/admin/workstation', '/admin/source-review', '/admin/meta', '/admin/today', '/admin/tracking']) expect(hrefs).toContain(h)
+    for (const h of ['/admin/workstation', '/admin/source-review', '/admin/meta', '/admin/tracking']) expect(hrefs).toContain(h)
+    // Run 28: Today became Home's list and the Workstation. Its page only redirects, so it is not in the menu.
+    expect(hrefs).not.toContain('/admin/today')
+    expect(hrefs).toContain('/admin/google')
   })
   it('phones: Home, Orders, Leads, Catalogue, More; More holds the rest', () => {
     expect(PHONE_TABS.map((t) => t.label)).toEqual(['Home', 'Orders', 'Leads', 'Catalogue', 'More'])
@@ -19,7 +22,8 @@ describe('admin navigation (one source of truth)', () => {
   it('selects the right item for nested pages', () => {
     expect(activeHref('/admin')).toBe('/admin')
     expect(activeHref('/admin/orders/abc')).toBe('/admin/orders')
-    expect(activeHref('/admin/today')).toBe('/admin/today')
+    expect(activeHref('/admin/google')).toBe('/admin/google')
+    expect(activePhoneTab('/admin/catalogue/structure')).toBe('/admin/catalogue')
     expect(activePhoneTab('/admin/orders/abc')).toBe('/admin/orders')
     expect(activePhoneTab('/admin/meta')).toBe('/admin/more')
     expect(activePhoneTab('/admin/catalogue/products/x')).toBe('/admin/catalogue')

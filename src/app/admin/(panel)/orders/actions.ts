@@ -7,7 +7,11 @@ import { z } from 'zod'
 import { adminGuard } from '@/lib/auth/admin'
 import { createClient } from '@/lib/supabase/server'
 import { holdReason, isStatus } from '@/lib/admin/orders'
-import { sendStatusEmail } from '@/lib/checkout/notify'
+import { sendStatusEmail, shopContact } from '@/lib/checkout/notify'
+import { sendEmail } from '@/lib/email/send'
+import { receiptEmail } from '@/lib/email/receipt'
+import { getOrder } from '@/lib/admin/load-orders'
+import { toEmailData } from '@/lib/admin/order-view'
 import { isUkPhone, formatUkPhone } from '@/lib/checkout/phone'
 import { SMTP_CONFIGURED } from '@/config/email'
 import { sendReviewRequest, type ReviewRequestRow } from '@/lib/leads/notify'
@@ -312,6 +316,19 @@ export async function askForReview(id: string): Promise<{ ok: boolean; message: 
   const sent = await sendReviewRequest(data as unknown as ReviewRequestRow)
   revalidatePath(`/admin/orders/${id}`)
   return sent === 'sent' ? { ok: true, message: 'Review email sent.' } : { ok: false, message: 'The email didn’t send. See Status for email problems.' }
+}
+
+/** Emails the customer the same receipt (or, before delivery, the order summary) staff can print. */
+export async function emailReceipt(id: string): Promise<{ ok: boolean; message: string }> {
+  if (!UUID.test(id)) return { ok: false, message: 'Unknown order.' }
+  if (await adminGuard()) return { ok: false, message: MESSAGES.NOT_AUTHORISED! }
+  const order = await getOrder(id)
+  if (!order) return { ok: false, message: 'Unknown order.' }
+  if (!order.customer_email) return { ok: false, message: 'There’s no email address on this order. Print the receipt instead.' }
+  if (!SMTP_CONFIGURED) return { ok: false, message: 'Email isn’t set up yet (SMTP_PASSWORD), so nothing was sent.' }
+  const email = receiptEmail({ ...toEmailData(order), offerSource: order.offer_source }, { status: order.status, deliveredAt: order.delivered_at, shop: shopContact() })
+  const sent = await sendEmail({ kind: 'order_receipt_customer', to: order.customer_email, ...email, orderId: id, toCustomer: true })
+  return sent === 'sent' ? { ok: true, message: `Sent to ${order.customer_email}.` } : { ok: false, message: 'The email didn’t send. See Status for email problems.' }
 }
 
 // WhatsApp first contact (Run 19B) ------------------------------------------------

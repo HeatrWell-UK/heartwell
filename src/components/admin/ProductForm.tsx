@@ -72,6 +72,12 @@ function SpecInput({ field, value, onChange, suggestions, invalid }: { field: Sp
   )
 }
 
+/** How long a search line is against what Google shows of it. */
+function lengthNote(value: string, guide: number): string {
+  const n = value.trim().length
+  return n === 0 ? '' : n > guide ? `${n} letters: Google shows about ${guide}.` : `${n} of about ${guide} letters.`
+}
+
 export function ProductForm({
   initial,
   options,
@@ -427,8 +433,8 @@ export function ProductForm({
       <Card title="Words" id="words">
         <TextArea label="Description" value={draft.description} rows={8} maxLength={8000} onChange={(description) => set({ description })} hint="Plain text. Leave a blank line between paragraphs." />
         <TextArea label="Highlights" value={draft.highlights} rows={4} onChange={(highlights) => set({ highlights })} hint="One per line, shown as short points." />
-        <TextField label="Search title" value={draft.seoTitle} maxLength={120} placeholder={draft.title} onChange={(seoTitle) => set({ seoTitle })} hint="Optional. What Google shows; the name is used when blank." />
-        <TextArea label="Search description" value={draft.seoDescription} rows={3} maxLength={320} onChange={(seoDescription) => set({ seoDescription })} hint="Optional. One or two sentences for Google and link previews." />
+        <TextField label="Search title" value={draft.seoTitle} maxLength={120} placeholder={draft.title} onChange={(seoTitle) => set({ seoTitle })} hint={<>Optional. What Google shows; the name is used when blank. {lengthNote(draft.seoTitle, 55)}</>} />
+        <TextArea label="Search description" value={draft.seoDescription} rows={3} maxLength={320} onChange={(seoDescription) => set({ seoDescription })} hint={<>Optional. One or two sentences for Google and link previews. {lengthNote(draft.seoDescription, 155)}</>} />
       </Card>
 
       <SaveBar saving={saving} label={draft.id ? 'Save changes' : 'Create product'} outcome={outcome}>

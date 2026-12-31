@@ -1,7 +1,6 @@
 import type { Metadata } from 'next'
-import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { ArrowLeftIcon } from '@phosphor-icons/react/ssr'
+import { PageHeader } from '@/components/admin/kit/ui'
 import { CategoryForm, CollectionForm, DeleteBlock, RangeForm, TypeForm, type StructureKind } from '@/components/admin/StructureForms'
 import { loadImageLibrary, loadStructure } from '@/lib/admin/load-catalogue'
 import {
@@ -80,14 +79,12 @@ export default async function StructureItemPage({ params, searchParams }: { para
   }
 
   return (
-    <div className="flex flex-col gap-6">
-      <header className="flex flex-col gap-2">
-        <Link href={`/admin/catalogue/structure#${kind}`} className="flex min-h-10 items-center gap-1.5 self-start text-sm font-semibold text-zinc-600">
-          <ArrowLeftIcon aria-hidden="true" size={16} /> Structure
-        </Link>
-        <p className="text-xs font-semibold uppercase tracking-wider text-zinc-500">{KINDS[kind].one}</p>
-        <h1 className="text-2xl font-bold tracking-tight text-zinc-950 lg:text-3xl">{title}</h1>
-      </header>
+    <div className="adm-stack">
+      <PageHeader
+        title={title}
+        crumbs={[{ href: '/admin/catalogue', label: 'Products' }, { href: `/admin/catalogue/structure#${kind}`, label: 'Categories & fabrics' }]}
+        intro={KINDS[kind].one}
+      />
       {form}
       {remove}
     </div>

@@ -72,7 +72,7 @@ export async function loadOrderForEmail(id: string): Promise<OrderEmailData | nu
   }
 }
 
-const shopContact = () => ({ email: CONTACT.email, phoneDisplay: CONTACT.phoneDisplay, whatsAppHref: whatsAppHref() })
+export const shopContact = () => ({ email: CONTACT.email, phoneDisplay: CONTACT.phoneDisplay, whatsAppHref: whatsAppHref() })
 
 /** After an order is placed: the customer's confirm email and the shop's notification. */
 export async function sendOrderPlacedEmails(id: string): Promise<void> {

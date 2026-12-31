@@ -10,6 +10,7 @@ import { formatPrice } from '@/lib/format'
 import { areaDraft, checkArea, EMPTY_AREA, WEEKDAYS, type AreaDraft, type AreaRow } from '@/lib/admin/delivery-areas-form'
 import { deleteDeliveryArea, saveDeliveryArea, saveNoDeliveryDays, type SettingsResult } from '@/app/admin/(panel)/settings/actions'
 import { Card, OutcomeNote, primaryButton, secondaryButton, TextArea, TextField, Toggle, type Outcome } from './Fields'
+import { askFirst } from '@/components/admin/kit/confirm'
 
 const UNREACHABLE: SettingsResult = { ok: false, message: 'Couldn’t reach the server. Try again.' }
 
@@ -92,7 +93,7 @@ function AreaEditor({ area, onDone }: { area: AreaRow | null; onDone?: () => voi
           <button
             type="button"
             disabled={busy}
-            onClick={() => window.confirm(`Delete ${area.name}? Delivery there becomes free.`) && act(() => deleteDeliveryArea(area.slug))}
+            onClick={async () => { if (await askFirst(`Delete ${area.name}? Delivery there becomes free.`)) act(() => deleteDeliveryArea(area.slug)) }}
             className="flex min-h-11 items-center px-3 text-sm font-semibold text-red-700"
           >
             Delete

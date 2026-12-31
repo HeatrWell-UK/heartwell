@@ -10,11 +10,13 @@ import { NEEDS_ATTENTION, searchFilter, type FilterKey } from './orders'
 
 export const PER_PAGE = 20
 
-const LIST_FIELDS = `id, reference, status, source, is_test, created_at, customer_name, customer_phone, postcode,
-  total_amount, deposit_paid, has_made_to_order, preferred_delivery_date, whatsapp_reference, held_at, hold_reason,
-  order_items(quantity)`
+const LIST_FIELDS = `id, reference, status, source, is_test, created_at, confirmed_at, delivered_at, customer_name, customer_phone, customer_email,
+  shipping_address, postcode, special_instructions, total_amount, deposit_paid, has_made_to_order, preferred_delivery_date, whatsapp_reference,
+  held_at, hold_reason, staff_verified_at, delivery_floor, delivery_has_lift, wants_assembly, wants_removal, removal_seats,
+  order_items(id, position, quantity, title, custom_title, sku, colour_name, material_code, material_name, material_collection)`
 
-export async function listOrders({ filter, q, page }: { filter: FilterKey; q: string; page: number }) {
+/** One page of the list, or with `all` the first 2,000 for the CSV: the same filter and search either way. */
+export async function listOrders({ filter, q, page, all = false }: { filter: FilterKey; q: string; page: number; all?: boolean }) {
   const supabase = await createClient()
   let query = supabase.from('orders').select(LIST_FIELDS, { count: 'exact' })
   if (filter === 'attention') query = query.in('status', NEEDS_ATTENTION).eq('is_test', false)
@@ -28,8 +30,9 @@ export async function listOrders({ filter, q, page }: { filter: FilterKey; q: st
   else query = query.eq('is_test', false)
   const search = searchFilter(q)
   if (search) query = query.or(search)
-  const from = (page - 1) * PER_PAGE
-  const { data, error, count } = await query.order('created_at', { ascending: filter === 'unscheduled' }).order('id').range(from, from + PER_PAGE - 1)
+  const size = all ? 2000 : PER_PAGE
+  const from = (page - 1) * size
+  const { data, error, count } = await query.order('created_at', { ascending: filter === 'unscheduled' }).order('id').range(from, from + size - 1)
   if (error) throw new Error(`Orders: ${error.message}`)
   return { orders: data, total: count ?? 0 }
 }
@@ -78,10 +81,12 @@ export async function getOrder(id: string) {
   }
 }
 
+export type ListedOrder = Awaited<ReturnType<typeof listOrders>>['orders'][number]
+
 export type AdminOrder = NonNullable<Awaited<ReturnType<typeof getOrder>>>
 
 export const lineOption = (i: Pick<AdminOrder['order_items'][number], 'material_name' | 'material_collection' | 'material_code' | 'colour_name'>) =>
-  i.material_name ? fabricLabel(i.material_name, i.material_collection ?? '', i.material_code ?? '') : i.colour_name
+  i.material_name ? [i.material_name, i.material_collection].filter(Boolean).join(', ') + (i.material_code ? ` (${i.material_code})` : '') : i.colour_name
 
 export interface PickerVariant {
   id: string

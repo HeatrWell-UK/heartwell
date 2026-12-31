@@ -1,0 +1,9 @@
+/* This shop's colours for the shared admin design (admin-kit.css). */
+@layer base {
+  .adm[data-shop="hw"] {
+    --adm-accent: #8e1b2e; --adm-accent-strong: #6f1322; --adm-accent-soft: #fbeef0; --adm-accent-line: #ebc6cc;
+  }
+}
+
+/* the shop's display face is for customers; figures and headings here stay in the reading face */
+@layer utilities { .adm .font-display { font-family: inherit; } }

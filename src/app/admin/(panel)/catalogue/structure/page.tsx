@@ -5,6 +5,7 @@ import { loadStructure } from '@/lib/admin/load-catalogue'
 import { MATERIAL_KIND_LABEL, readSpecFields, type MaterialKind } from '@/lib/admin/structure-form'
 import { formatPrice } from '@/lib/format'
 import { cn } from '@/lib/cn'
+import { PageHeader } from '@/components/admin/kit/ui'
 
 export const metadata: Metadata = { title: 'Catalogue structure' }
 export const dynamic = 'force-dynamic'
@@ -52,16 +53,8 @@ export default async function StructurePage({ searchParams }: { searchParams: Pr
   const { types, categories, ranges, collections } = await loadStructure()
 
   return (
-    <div className="flex flex-col gap-8">
-      <header className="flex flex-col gap-2">
-        <Link href="/admin/catalogue" className="flex min-h-10 items-center gap-1.5 self-start text-sm font-semibold text-zinc-600">
-          <ArrowLeftIcon aria-hidden="true" size={16} /> Catalogue
-        </Link>
-        <h1 className="text-2xl font-bold tracking-tight text-zinc-950 lg:text-3xl">Structure</h1>
-        <p className="text-[15px] text-zinc-600">
-          How the catalogue is organised. A new kind of product starts with its type here; see the guide “Adding a product type” in the project docs.
-        </p>
-      </header>
+    <div className="adm-stack">
+      <PageHeader title="Structure" intro={<>How the catalogue is organised. A new kind of product starts with its type here; see the guide “Adding a product type” in the project docs.</>} crumbs={[{ href: '/admin/catalogue', label: 'Products' }]} />
 
       {deleted && (
         <p role="status" className="rounded-lg bg-emerald-50 px-3 py-2.5 text-sm font-semibold text-emerald-900 ring-1 ring-emerald-200">

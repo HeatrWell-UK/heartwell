@@ -1,6 +1,5 @@
 import type { Metadata } from 'next'
-import Link from 'next/link'
-import { ArrowLeftIcon } from '@phosphor-icons/react/ssr'
+import { PageHeader } from '@/components/admin/kit/ui'
 import { ManualOrderForm } from '@/components/admin/OrderForms'
 import { orderPickers } from '@/lib/admin/load-orders'
 import { WA_REFERENCE } from '@/lib/whatsapp/handoff'
@@ -22,12 +21,9 @@ export default async function NewOrderPage({ searchParams }: { searchParams: Pro
   // From Leads → "Take this order": WhatsApp taps (HW-WA), basket reminders and samples (HW-V).
   const reference = wa && WA_REFERENCE.test(wa.toUpperCase()) ? wa.toUpperCase() : visit && VISIT_REFERENCE.test(visit.toUpperCase()) ? visit.toUpperCase() : ''
   return (
-    <div className="mx-auto flex max-w-[640px] flex-col gap-4">
-      <Link href="/admin/orders" className="flex items-center gap-1.5 self-start text-sm font-semibold text-zinc-600">
-        <ArrowLeftIcon aria-hidden="true" size={16} /> Orders
-      </Link>
-      <h1 className="text-2xl font-bold tracking-tight text-zinc-950 lg:text-3xl">WhatsApp or phone order</h1>
-      <div className="rounded-xl bg-white p-4 shadow-sm ring-1 ring-zinc-200 lg:p-6">
+    <div className="adm-stack mx-auto max-w-3xl">
+      <PageHeader title="WhatsApp or phone order" crumbs={[{ href: '/admin/orders', label: 'Orders' }]} intro="Prices start from the shop’s own and can be agreed line by line." />
+      <div className="adm-panel p-4 lg:p-6">
         <ManualOrderForm variants={variants} fabrics={fabrics} initialReference={reference} />
       </div>
     </div>

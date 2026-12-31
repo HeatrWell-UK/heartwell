@@ -89,13 +89,13 @@ export const NEEDS_ATTENTION: OrderStatus[] = ['pending_cod', 'confirmed']
 /** The admin's tabs (owner, 17 November 2026): Waiting, Confirmed, Delivered, Hold, Cancelled and Test. */
 export const FILTERS = [
   { key: 'attention', label: 'Needs attention' },
-  { key: 'unscheduled', label: 'Confirmed · no preferred day' },
-  { key: 'deposits', label: 'Open with deposit' },
   { key: 'verify', label: 'To verify' },
   { key: 'pending_cod', label: 'Waiting' },
   { key: 'confirmed', label: 'Confirmed' },
+  { key: 'unscheduled', label: 'No delivery day' },
+  { key: 'deposits', label: 'With a deposit' },
+  { key: 'hold', label: 'On hold' },
   { key: 'delivered', label: 'Delivered' },
-  { key: 'hold', label: 'Hold' },
   { key: 'cancelled', label: 'Cancelled' },
   { key: 'test', label: 'Test' },
   { key: 'all', label: 'All' },

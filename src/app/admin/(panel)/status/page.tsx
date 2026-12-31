@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { StatusBadge } from '@/components/admin/StatusBadge'
 import { loadStatus } from '@/lib/admin/load-status'
 import { overallLevel } from '@/lib/admin/status'
+import { PageHeader } from '@/components/admin/kit/ui'
 
 export const metadata: Metadata = { title: 'Status' }
 export const dynamic = 'force-dynamic'
@@ -17,14 +18,8 @@ export default async function StatusPage() {
   const overall = overallLevel(checks)
 
   return (
-    <div className="flex flex-col gap-6">
-      <header className="flex flex-col gap-2">
-        <h1 className="text-2xl font-bold tracking-tight text-zinc-950 lg:text-3xl">Status</h1>
-        <p className="flex flex-wrap items-center gap-2 text-[15px] text-zinc-600">
-          <StatusBadge level={overall} label={overall === 'warn' ? 'Partly set up' : undefined} />
-          {HEADLINE[overall]}
-        </p>
-      </header>
+    <div className="adm-stack">
+      <PageHeader title="Status" intro={<><StatusBadge level={overall} label={overall === 'warn' ? 'Partly set up' : undefined} /> {HEADLINE[overall]}</>} />
 
       <ul className="grid gap-3 lg:grid-cols-2 lg:gap-4">
         {checks.map((check) => (

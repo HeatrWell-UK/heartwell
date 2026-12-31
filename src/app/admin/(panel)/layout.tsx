@@ -1,17 +1,17 @@
-import { AdminNav } from '@/components/admin/AdminNav'
+import { signOut } from '@/app/admin/actions'
+import { AdminShell } from '@/components/admin/kit/AdminShell'
+import '@/components/admin/kit/admin-kit.css'
+import '@/components/admin/kit/admin-brand.css'
 import { requireAdmin } from '@/lib/auth/admin'
 
 export const dynamic = 'force-dynamic'
 
+/** The frame, menus, search and dialogs are the shared admin design (components/admin/kit). */
 export default async function AdminPanelLayout({ children }: { children: React.ReactNode }) {
   const admin = await requireAdmin()
-
   return (
-    <>
-      <AdminNav email={admin.email} />
-      <main id="main" className="mx-auto w-full max-w-6xl flex-1 px-4 pb-28 pt-6 lg:ml-64 lg:px-10 lg:pb-10 lg:pt-10 print:m-0 print:max-w-none print:p-0">
-        {children}
-      </main>
-    </>
+    <AdminShell email={admin.email} signOut={signOut}>
+      {children}
+    </AdminShell>
   )
 }

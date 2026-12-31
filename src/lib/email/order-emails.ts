@@ -69,7 +69,13 @@ function money(n: number) {
 /** What the driver collects: the order's total less any deposit already paid. */
 export const toCollect = (o: { totalAmount: number; depositPaid?: number }) => Math.round((o.totalAmount - (o.depositPaid ?? 0)) * 100) / 100
 
-function itemsTable(o: OrderEmailData, withSku: boolean): string {
+/** What the last line says: still to pay, paid (delivered), or neither (cancelled). */
+export type MoneyLine = 'due' | 'paid' | 'none'
+
+/** "No deposit" is only said to someone who hasn't paid one. */
+const payTerms = (o: OrderEmailData) => (o.depositPaid ? 'no finance' : 'no deposit, no finance')
+
+export function itemsTable(o: OrderEmailData, withSku: boolean, moneyLine: MoneyLine = 'due'): string {
   const rows = o.items
     .map(
       (i) => `<tr><td style="padding:8px 0;border-bottom:1px solid ${C.line};vertical-align:top">${i.quantity > 1 ? `${i.quantity} × ` : ''}<strong>${escapeHtml(i.title)}</strong>${
@@ -86,8 +92,8 @@ ${o.discountAmount > 0 ? line(escapeHtml(offerName(o)), `−${money(o.discountAm
 ${line(escapeHtml(o.delivery.label), o.delivery.amount > 0 ? money(o.delivery.amount) : 'Free')}
 ${extras}
 ${o.depositPaid ? line('Deposit paid', `−${money(o.depositPaid)}`) : ''}
-${line('To pay on delivery, in full', money(toCollect(o)), true)}
-${line(`<span style="color:${C.slate};font-size:13px">One payment to the driver, in cash or by bank transfer. No deposit, no finance.</span>`, '')}</table>`
+${moneyLine === 'paid' ? line('Paid in full', money(o.totalAmount), true) : ''}${moneyLine === 'due' ? line('To pay on delivery, in full', money(toCollect(o)), true) : ''}
+${moneyLine === 'due' ? line(`<span style="color:${C.slate};font-size:13px">One payment to the driver, in cash or by bank transfer. ${payTerms(o).replace(/^n/, 'N')}.</span>`, '') : ''}</table>`
 }
 
 /** "Welcome offer", "Christmas and New Year sofa event", "Offer (HEARTSOFA)" or "Offer". */
@@ -97,7 +103,7 @@ export function offerName(o: Pick<OrderEmailData, 'offerSource' | 'promotionCode
   return `Offer${o.promotionCode ? ` (${o.promotionCode})` : ''}`
 }
 
-function itemsText(o: OrderEmailData, withSku: boolean): string {
+export function itemsText(o: OrderEmailData, withSku: boolean, moneyLine: MoneyLine = 'due'): string {
   const lines = o.items.map((i) => `- ${i.quantity > 1 ? `${i.quantity} x ` : ''}${i.title}${i.option ? `, ${i.option}` : ''}${withSku && i.sku ? ` [${i.sku}]` : ''}: ${money(i.unitPrice * i.quantity)}`)
   const extras = o.extras.map((e) => `${e.label}${e.detail ? ` (${e.detail})` : ''}: ${money(e.amount)}`)
   return [
@@ -107,7 +113,8 @@ function itemsText(o: OrderEmailData, withSku: boolean): string {
     `${o.delivery.label}: ${o.delivery.amount > 0 ? money(o.delivery.amount) : 'Free'}`,
     ...extras,
     ...(o.depositPaid ? [`Deposit paid: -${money(o.depositPaid)}`] : []),
-    `To pay on delivery, in full: ${money(toCollect(o))} (one payment to the driver, cash or bank transfer; no deposit, no finance)`,
+    ...(moneyLine === 'due' ? [`To pay on delivery, in full: ${money(toCollect(o))} (one payment to the driver, cash or bank transfer; ${payTerms(o)})`] : []),
+    ...(moneyLine === 'paid' ? [`Paid in full: ${money(o.totalAmount)}`] : []),
   ].join('\n')
 }
 
@@ -130,7 +137,7 @@ export function confirmRequestMessage(o: OrderEmailData, confirmUrl: string): st
     `Phone: ${o.customerPhone}`,
     `Delivery address: ${o.shippingAddress}, ${o.postcode}`,
     ...(date ? [`Preferred day: ${date}`] : []),
-    `To pay on delivery, in full: ${money(toCollect(o))} (cash or bank transfer to the driver; no deposit, no finance)`,
+    `To pay on delivery, in full: ${money(toCollect(o))} (cash or bank transfer to the driver; ${payTerms(o)})`,
     '',
     `Please check everything here and press Confirm (this link always shows where your order is up to): ${confirmUrl}`,
     '',
@@ -358,10 +365,10 @@ export function customerStatusEmail(
   const body = [
     h(c.heading),
     ...c.lines.map((l) => p(escapeHtml(l))),
-    c.showItems ? itemsTable(o, false) : '',
+    c.showItems ? itemsTable(o, false, status === 'delivered' ? 'paid' : 'due') : '',
     c.track ? button(opts.trackUrl, 'Track my order') : '',
     p(`Your reference is ${escapeHtml(o.reference)}. ${escapeHtml(contact)}.`, `font-size:15px;color:${C.slate}`),
   ].join('')
-  const text = [c.heading, '', ...c.lines, '', c.showItems ? itemsText(o, false) : '', c.track ? `Track your order: ${opts.trackUrl}` : '', '', `Your reference is ${o.reference}. ${contact}.`].join('\n')
+  const text = [c.heading, '', ...c.lines, '', c.showItems ? itemsText(o, false, status === 'delivered' ? 'paid' : 'due') : '', c.track ? `Track your order: ${opts.trackUrl}` : '', '', `Your reference is ${o.reference}. ${contact}.`].join('\n')
   return { subject: c.subject, html: layout(c.subject, body, c.lines[0] ?? c.heading), text }
 }

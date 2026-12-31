@@ -7,6 +7,7 @@ import { isStaffDevice, setStaffDevice } from '@/lib/tracking/browser'
 import type { TrackingMode } from '@/config/tracking'
 import { cn } from '@/lib/cn'
 import { OutcomeNote, primaryButton, secondaryButton, type Outcome } from './Fields'
+import { askFirst } from '@/components/admin/kit/confirm'
 
 const MODES: { value: TrackingMode; title: string; body: string }[] = [
   { value: 'dry_run', title: 'Dry run', body: 'Every event is built and shown below, and nothing is sent anywhere. Safe at any time.' },
@@ -25,7 +26,7 @@ export function TrackingSettingsForm({ initial }: { initial: { mode: TrackingMod
       className="flex flex-col gap-5"
       onSubmit={async (e) => {
         e.preventDefault()
-        if (mode === 'live' && initial.mode !== 'live' && !window.confirm('Switch to Live? Real events will reach Meta and Google from the live site.')) return
+        if (mode === 'live' && initial.mode !== 'live' && !(await askFirst('Switch to Live? Real events will reach Meta and Google from the live site.'))) return
         setSaving(true)
         const r = await saveTrackingSettings({ mode }).catch(() => ({ ok: false as const, message: 'Couldn’t reach the server. Try again.' }))
         setSaving(false)

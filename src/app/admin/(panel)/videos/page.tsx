@@ -7,6 +7,7 @@ import { createClient } from '@/lib/supabase/server'
 import { UPLOADS_CONFIGURED } from '@/lib/admin/cloudinary'
 import { cloudinaryVideo, VIDEO_KINDS, type VideoKind } from '@/lib/videos'
 import { deleteVideo } from './actions'
+import { PageHeader } from '@/components/admin/kit/ui'
 
 export const metadata: Metadata = { title: 'Videos' }
 export const dynamic = 'force-dynamic'
@@ -22,13 +23,8 @@ export default async function AdminVideosPage() {
   const kindLabel = (k: string) => VIDEO_KINDS.find((x) => x.value === k)?.label ?? k
 
   return (
-    <div className="flex flex-col gap-6">
-      <header className="flex flex-col gap-2">
-        <h1 className="text-2xl font-bold tracking-tight text-zinc-950 lg:text-3xl">Videos</h1>
-        <p className="text-[15px] text-zinc-600">
-          Short videos on product pages: a customer’s sofa in their room, or one of yours. Only post a customer’s video with their permission.
-        </p>
-      </header>
+    <div className="adm-stack">
+      <PageHeader title="Videos" intro={<>Short videos on product pages: a customer’s sofa in their room, or one of yours. Only post a customer’s video with their permission.</>} />
 
       <Card title="Add a video">
         <VideoForm initial={{ id: null, url: '', productId: '', kind: 'customer', caption: '', sort: '0', isActive: true }} products={products.data} uploads={UPLOADS_CONFIGURED} />

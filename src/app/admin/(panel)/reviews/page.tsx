@@ -7,6 +7,7 @@ import { createClient } from '@/lib/supabase/server'
 import { dualTime } from '@/lib/admin/orders'
 import { cn } from '@/lib/cn'
 import { deleteReview, setReviewApproved } from './actions'
+import { PageHeader } from '@/components/admin/kit/ui'
 
 export const metadata: Metadata = { title: 'Reviews' }
 export const dynamic = 'force-dynamic'
@@ -38,14 +39,8 @@ export default async function AdminReviewsPage({ searchParams }: { searchParams:
   const rows = list.data ?? []
 
   return (
-    <div className="flex flex-col gap-6">
-      <header className="flex flex-col gap-2">
-        <h1 className="text-2xl font-bold tracking-tight text-zinc-950 lg:text-3xl">Reviews</h1>
-        <p className="text-[15px] text-zinc-600">
-          Every review comes from the private link in a customer’s review email, so each one is from a real order. Publish genuine reviews, good or bad; hide or delete only spam, abuse or
-          personal details.
-        </p>
-      </header>
+    <div className="adm-stack">
+      <PageHeader title="Reviews" intro={<>Every review comes from the private link in a customer’s review email, so each one is from a real order. Publish genuine reviews, good or bad; hide or delete only spam, abuse or personal details.</>} />
       <nav aria-label="Reviews" className="flex gap-2">
         {(
           [

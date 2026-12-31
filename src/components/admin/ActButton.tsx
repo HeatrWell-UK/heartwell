@@ -7,6 +7,7 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { cn } from '@/lib/cn'
+import { askFirst } from '@/components/admin/kit/confirm'
 
 type Result = { ok: boolean; message: string }
 
@@ -20,7 +21,7 @@ export function ActButton({ act, label, tone = 'plain', confirm }: { act: () => 
         type="button"
         disabled={busy}
         onClick={async () => {
-          if (confirm && !window.confirm(confirm)) return
+          if (confirm && !(await askFirst(confirm))) return
           setBusy(true)
           const r = await act().catch(() => ({ ok: false, message: 'Couldn’t reach the server. Try again.' }))
           setBusy(false)

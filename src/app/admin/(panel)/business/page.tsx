@@ -3,6 +3,7 @@ import { DailyBars, KeyTable, PeriodChips, Section, Stat } from '@/components/ad
 import { periodFrom } from '@/lib/admin/period'
 import { formatPrice } from '@/lib/format'
 import { createClient } from '@/lib/supabase/server'
+import { PageHeader } from '@/components/admin/kit/ui'
 
 export const metadata: Metadata = { title: 'Business' }
 export const dynamic = 'force-dynamic'
@@ -36,14 +37,9 @@ export default async function BusinessPage({ searchParams }: { searchParams: Pro
   if (error) throw new Error(`Business: ${error.message}`)
   const b = data as unknown as Business
   return (
-    <div className="flex flex-col gap-6">
-      <header className="flex flex-col gap-3">
-        <h1 className="text-2xl font-bold tracking-tight text-zinc-950 lg:text-3xl">Business</h1>
-        <p className="text-[15px] text-zinc-600">
-          Real orders placed in the period (test orders excluded), at their order value. These are takings, not profit: costs aren’t recorded here.
-        </p>
-        <PeriodChips base="/admin/business" period={period} filters={false} />
-      </header>
+    <div className="adm-stack">
+      <PageHeader title="Business" intro={<>Real orders placed in the period (test orders excluded), at their order value. These are takings, not profit: costs aren’t recorded here.</>} />
+      <PeriodChips base="/admin/business" period={period} filters={false} />
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat label="Placed" value={b.placed} note={formatPrice(Number(b.placed_value))} />
         <Stat label="Staff verified" value={b.verified} note={formatPrice(Number(b.verified_value))} tone="good" />

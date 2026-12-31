@@ -9,6 +9,7 @@ import { DeliveryAreasForm } from '@/components/admin/DeliveryAreasForm'
 import { createClient } from '@/lib/supabase/server'
 import { SeasonForm } from '@/components/admin/SeasonForm'
 import type { SeasonStatus } from '@/lib/admin/season-form'
+import { PageHeader } from '@/components/admin/kit/ui'
 
 export const metadata: Metadata = { title: 'Settings' }
 export const dynamic = 'force-dynamic'
@@ -24,16 +25,11 @@ export default async function SettingsPage() {
   ])
   if (areas.error) throw new Error(`Delivery areas: ${areas.error.message}`)
   return (
-    <div className="flex flex-col gap-6">
-      <header className="flex flex-col gap-2">
-        <h1 className="text-2xl font-bold tracking-tight text-zinc-950 lg:text-3xl">Settings</h1>
-        <p className="text-[15px] text-zinc-600">
-          Delivery prices, areas and dates, offers, samples and OrderFlow. Checkout always works out the money from these figures in the database, so a change applies to the next order. Meta and Google tracking has its own page, and the catalogue feed and ad links are on Ad links.
-        </p>
-        <Link href="/admin/status" className="flex min-h-10 items-center gap-1.5 self-start text-sm font-semibold text-zinc-700 underline underline-offset-2">
-          <PulseIcon aria-hidden="true" size={16} /> System status
-        </Link>
-      </header>
+    <div className="adm-stack">
+      <PageHeader title="Settings" intro={<>Delivery prices, areas and dates, offers, samples and OrderFlow. Checkout always works out the money from these figures in the database, so a change applies to the next order. Meta and Google tracking has its own page, and the catalogue feed and ad links are on Ad links.</>} />
+      <Link href="/admin/status" className="flex min-h-10 items-center gap-1.5 self-start text-sm font-semibold text-zinc-700 underline underline-offset-2">
+        <PulseIcon aria-hidden="true" size={16} /> System status
+      </Link>
       <SettingsForm initial={settingsDraft(settings)} tierCounts={tierCounts} />
       <DeliveryAreasForm areas={areas.data.map((a) => ({ ...a, charge: Number(a.charge) }))} noDeliveryDays={settings.no_delivery_days} />
       {season.data ? <SeasonForm status={season.data as unknown as SeasonStatus} /> : null}
