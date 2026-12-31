@@ -124,6 +124,10 @@ export function Funnel({ steps, prior }: { steps: FunnelStep[]; prior?: FunnelSt
 }
 
 /** A daily bar chart of one series, with a table for screen readers. */
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+/** 2026-12-03 → 3 Dec. */
+const shortDay = (d: unknown) => (/^\d{4}-\d\d-\d\d/.test(String(d ?? '')) ? `${Number(String(d).slice(8, 10))} ${MONTHS[Number(String(d).slice(5, 7)) - 1]}` : String(d ?? ''))
+
 export function DailyBars({ rows, series, label }: { rows: Record<string, number | string>[]; series: string; label: string }) {
   const values = rows.map((r) => Number(r[series] ?? 0))
   const max = Math.max(1, ...values)
@@ -137,12 +141,12 @@ export function DailyBars({ rows, series, label }: { rows: Record<string, number
           </rect>
         ))}
       </svg>
-      <figcaption className="flex justify-between text-xs text-zinc-500">
-        <span>{String(rows[0]?.day ?? '')}</span>
+      <figcaption className="flex justify-between gap-2 text-center text-xs text-zinc-500">
+        <span className="whitespace-nowrap">{shortDay(rows[0]?.day)}</span>
         <span>
           {label}: {values.reduce((a, b) => a + b, 0)} in all, most in a day {Math.max(0, ...values)}
         </span>
-        <span>{String(rows.at(-1)?.day ?? '')}</span>
+        <span className="whitespace-nowrap">{shortDay(rows.at(-1)?.day)}</span>
       </figcaption>
     </figure>
   )
@@ -166,7 +170,7 @@ export function KeyTable({ rows, head }: { rows: (string | number)[][]; head: st
           {rows.map((r, i) => (
             <tr key={i} className="border-b border-zinc-100 last:border-0">
               {r.map((c, j) => (
-                <td key={j} className={cn('py-2 pr-3', j > 0 ? 'text-right tabular-nums' : 'break-all text-zinc-800')}>
+                <td key={j} className={cn('py-2 pr-3', j > 0 ? 'text-right tabular-nums' : String(c).startsWith('/') ? 'break-all text-zinc-800' : 'break-words text-zinc-800')}>
                   {c}
                 </td>
               ))}

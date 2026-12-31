@@ -28,8 +28,8 @@ interface Business {
   daily: { day: string; orders: number; value: number; verified: number }[]
 }
 
-const STATUS_WORDS: Record<string, string> = { pending_cod: 'Placed, waiting for the customer', confirmed: 'Confirmed by the customer', delivered: 'Delivered', cancelled: 'Cancelled' }
-const OFFER_WORDS: Record<string, string> = { event: 'Christmas and New Year season', welcome: 'Welcome offer', none: 'No offer' }
+const STATUS_WORDS: Record<string, string> = { pending_cod: 'Placed, waiting for the customer', confirmed: 'Confirmed by the customer', processing: 'Processing (old)', shipped: 'On its way (old)', delivered: 'Delivered', cancelled: 'Cancelled' }
+const OFFER_WORDS: Record<string, string> = { manual_code: 'Code typed by the customer', paid_entitlement: 'Offer for visitors from an ad', event: 'Christmas and New Year season', welcome: 'Welcome offer', none: 'No offer' }
 
 export default async function BusinessPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const period = periodFrom(await searchParams)

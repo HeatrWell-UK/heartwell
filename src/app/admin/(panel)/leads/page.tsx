@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { ChatCircleTextIcon, EnvelopeSimpleIcon, PhoneIcon, WhatsappLogoIcon } from '@phosphor-icons/react/ssr'
+import { EnvelopeSimpleIcon, PhoneIcon, WhatsappLogoIcon } from '@phosphor-icons/react/ssr'
 import { ActButton } from '@/components/admin/ActButton'
 import { CopyButton } from '@/components/admin/ClientButtons'
 import { Tag } from '@/components/admin/OrderBits'
@@ -337,7 +337,7 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
 
   return (
     <div className="adm-stack">
-      <PageHeader title="Leads" intro={<><ChatCircleTextIcon aria-hidden="true" size={20} className="mt-0.5 shrink-0" /> {INTRO[tab]}</>} />
+      <PageHeader title="Leads" intro={INTRO[tab]} />
       <nav aria-label="Lead types" className="-mx-4 overflow-x-auto px-4">
         <ul className="flex gap-2">
           {LEAD_TABS.map((t) => (
