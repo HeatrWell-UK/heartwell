@@ -57,6 +57,8 @@ export const OrderInput = QuoteInput.extend({
   attribution: Attribution.optional(),
   /** Placed during a ?qa=1 visit: a test order. */
   qa: z.boolean().optional(),
+  /** The same press of Place order, sent again, carries the same key (submission-key.ts). */
+  submissionKey: z.uuid().nullish(),
 })
 export type OrderInput = z.infer<typeof OrderInput>
 

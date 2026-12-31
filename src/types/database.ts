@@ -2265,6 +2265,7 @@ export type Database = {
       }
       place_manual_order: { Args: { p_input: Json }; Returns: Json }
       place_order: { Args: { p_input: Json }; Returns: Json }
+      place_order_once: { Args: { p_key: string; p_input: Json }; Returns: Json }
       postcode_from_text: { Args: { p_text: string }; Returns: string }
       price_order: { Args: { p_input: Json }; Returns: Json }
       quote_delivery: {

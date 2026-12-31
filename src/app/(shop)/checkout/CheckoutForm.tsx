@@ -33,6 +33,7 @@ import { PayRows } from '@/components/checkout/PayRows'
 import { refreshBasket } from '../basket/actions'
 import { journey, toCode } from '@/lib/journey/browser'
 import { fieldCategoryFor } from '@/lib/journey/taxonomy'
+import { clearSubmissionKey, submissionKey } from '@/lib/checkout/submission-key'
 import { placeOrder, quoteCheckout, saveBasketReminder, type CheckoutQuote } from './actions'
 import { AddressStep, type AddressValue } from './AddressStep'
 
@@ -232,7 +233,7 @@ export function CheckoutForm({ settings, windowLabel, earliestDate, latestDate, 
     const phoneIssue = phoneProblem(phone)
     if (phoneIssue) e.phone = phoneIssue
     if (email.trim() && !EMAIL.test(email.trim())) e.email = 'Please check your email address.'
-    if (!canOrderHere) e.postcode = address.outcome.kind === 'quote' ? 'This postcode needs a delivery quote.' : 'Please enter your postcode and press Find address.'
+    if (!canOrderHere) e.postcode = address.outcome.kind === 'quote' ? 'This postcode needs a delivery quote.' : 'Please enter your full postcode, so we can check delivery.'
     else if (address.line.trim().length < 5) e.address = 'Please choose or type your address.'
     const dateProblem = preferredDateProblem(preferredDate)
     if (dateProblem) e.date = dateProblem
@@ -285,8 +286,12 @@ export function CheckoutForm({ settings, windowLabel, earliestDate, latestDate, 
     setPlacing(true)
     // Run 23.2: checkout never asks for or changes the cookie choice; the order follows whatever the shopper already chose.
     rememberPostcode(address.postcode)
+    // The same basket and details carry the same key, so pressing again after a
+    // lost connection shows the order already made, never a second one.
+    const key = submissionKey([quoteInput, name, phone, email.trim(), address.postcode, address.line, preferredDate, notes, shown.total])
     const res = await placeOrder({
       ...quoteInput,
+      submissionKey: key,
       name,
       phone,
       email: email.trim(),
@@ -300,10 +305,11 @@ export function CheckoutForm({ settings, windowLabel, earliestDate, latestDate, 
       website,
       attribution: { touch: touchForOrder(), fbclid: sessionFbclid()?.fbclid ?? null },
       qa: isQaVisit(),
-    }).catch(() => ({ ok: false as const, error: { code: 'NETWORK', message: 'We lost the connection before we could confirm your order. Check for a confirmation or contact us before trying again to avoid ordering twice.' } as PlainError }))
+    }).catch(() => ({ ok: false as const, error: { code: 'NETWORK', message: 'We lost the connection before we could confirm your order. Please press the button again. If it already went through, you’ll see that order, not a second one.' } as PlainError }))
     if (res.ok) {
       journey('place_order', { outcome: 'saved' })
       orderPlaced(shown.total)
+      clearSubmissionKey()
       basket.clear()
       router.push(`/order/${res.id}`)
       return
@@ -415,6 +421,7 @@ export function CheckoutForm({ settings, windowLabel, earliestDate, latestDate, 
             lookupAvailable={lookupAvailable}
             error={err('postcode') ?? err('address') ?? null}
             basketSummary={basketSummary}
+            deliveryNote={canOrderHere ? (area ? `Delivery to ${area.name} is ${formatPrice(area.charge)}, usually ${area.windowLabel}.` : `Free delivery to ${address.postcode}.`) : null}
           />
         </fieldset>
 

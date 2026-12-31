@@ -192,10 +192,17 @@ export async function placeOrder(input: unknown): Promise<PlaceOrderResult> {
     { appEnv: APP_ENV, mixedAreaEvidence: evidence, tracking, offerToken: offer, welcomeToken: welcome },
   )
   const db = createAdminClient()
-  const { data, error } = await db.rpc('place_order', { p_input: payload })
-  if (error) return { ok: false, error: explainOrderError(error.message) }
+  // Run 28: sent with a key, a repeated press returns the order already made. Without the
+  // function in the database (a rollback) orders go in as before.
+  let saved = order.submissionKey
+    ? await db.rpc('place_order_once', { p_key: order.submissionKey, p_input: payload })
+    : await db.rpc('place_order', { p_input: payload })
+  if (order.submissionKey && saved.error?.code === 'PGRST202') saved = await db.rpc('place_order', { p_input: payload })
+  if (saved.error) return { ok: false, error: explainOrderError(saved.error.message) }
 
-  const placed = data as { id: string; reference: string }
+  const placed = saved.data as { id: string; reference: string; replayed?: boolean }
+  // The first send did everything below (attribution, reminders, emails).
+  if (placed.replayed) return { ok: true, id: placed.id, reference: placed.reference }
   // GA4's session ID (Run 4), with analytics consent and the client ID it belongs to only.
   if (tracking.consent.analytics && tracking.gaClientId && tracking.gaSessionId) {
     const { error: gaError } = await db.from('orders').update({ ga_session_id: tracking.gaSessionId }).eq('id', placed.id)
