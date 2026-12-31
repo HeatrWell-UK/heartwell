@@ -802,3 +802,13 @@ Newest entry first. Each entry records what was done, where things stand, anythi
 - GA4 purchases older than 71 hours are closed, not re-dated (Measurement Protocol keeps an event's time only within 72 hours).
 - Cookie question: centred Heartwell card on browsing pages; slim bar kept on basket, checkout, cookies and privacy.
 - HW-100165 Purchase sent to Meta (events_received 1) and GA4 by the protected workflow. HW-100150/156/158 expired unverified, not sent.
+
+## Run 28 (31 Dec 2026): one admin design, one order per press, first product view measured
+
+- **Admin:** new shared design on every screen (laptop table, phone cards, search with Ctrl+K, phone tabs). New here: Google page, event explorer with export, order receipts, order spreadsheet export, one Workstation list. "Today" is folded into Home; its old address still works. Every order action asks first. Files in `src/components/admin/kit` are shared: change all of them together, except `brand.ts`, `icons.tsx` and `admin-brand.css`, which are Heartwell's own.
+- **Checkout:** migration `run28_order_submissions` (applied live 31 Dec, additive). The browser sends a random key with the order; `place_order_once` returns the order already made if the same key comes again. `place_order` is unchanged and is used if the function is missing.
+- **Tracking:** an event before the cookie answer, or before a tag has loaded, waits up to 30 seconds in memory. A yes sends one page copy and one server copy with one ID; a no empties it. Colour, size, back and fabric choices are now counted in Journeys.
+- **Search:** page titles that fit, sofa lists marked up for search engines.
+- **Tests:** 762 unit tests, 22 signed-in staff steps at laptop and phone size, 23 consent and tracking checks at both sizes, all on invented data. No real order, customer or conversion was touched. No physical phone was used.
+- **Undo:** revert the Run 28 commits; the new table and function can stay (nothing else uses them) or be dropped with the two lines at the top of the migration.
+- **Waiting on the owner:** connect Heartwell to Search Console; approve the advertising plan before any ad changes.
